@@ -40,6 +40,7 @@ jobs:
             status=1
           fi
           for fixture in action-src/test/checklists/*.json; do
+            case "$fixture" in *.sidecar.json) continue ;; esac
             base="$(basename "$fixture" .json)"
             outputs="$(find artifacts -type f -name "$base.*")"
             if [ -z "$outputs" ]; then
@@ -58,4 +59,29 @@ jobs:
             echo "::error::Empty output files:"$'\n'"$empty"
             status=1
           fi
+          exit $status
+
+      # Each file in test/sidecar-errors is a broken sidecar for the vspeeds
+      # fixture: the build must fail, naming the sidecar.
+      - name: Check broken sidecars fail the build
+        run: |
+          set -uo pipefail
+          status=0
+          for bad in action-src/test/sidecar-errors/*.sidecar.json; do
+            case_name="$(basename "$bad" .sidecar.json)"
+            dir="sidecar-errors/$case_name"
+            mkdir -p "$dir"
+            cp action-src/test/checklists/vspeeds.json "$dir/$case_name.json"
+            cp "$bad" "$dir/"
+            if node _action/dist/compiler.js --checklistsDir="$dir" \
+                --outputRootDir=sidecar-errors-out --outputMdFile=sidecar-errors.md \
+                --formats=4col > "$dir.log" 2>&1; then
+              echo "::error file=$bad::The build passed with a broken sidecar"
+              status=1
+            elif ! grep -q "::error file=$dir/$case_name.sidecar.json::" "$dir.log"; then
+              echo "::error file=$bad::The build failed without naming the sidecar:"
+              cat "$dir.log"
+              status=1
+            fi
+          done
           exit $status

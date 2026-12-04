@@ -9,6 +9,12 @@ import {
   serializeChecklistFile,
 } from '../efis-editor/src/model/formats/format-registry';
 import { PdfFormat, PdfRenderingOptions } from './pdf-format';
+import {
+  checklistPathFor,
+  isSidecar,
+  readSidecar,
+  sidecarPathFor,
+} from './sidecar';
 
 FORMAT_REGISTRY.register(PdfFormat, FormatId.PDF4, '4-col printable PDF', {
   supportsImport: false,
@@ -120,6 +126,20 @@ async function convertFile(
     return links;
   }
 
+  let sidecar;
+  try {
+    sidecar = readSidecar(inputFile, checklistFile);
+  } catch (error) {
+    recordFailure(sidecarPathFor(inputFile), 'sidecar', error);
+    return links;
+  }
+  // Only the 4-column PDF reads the layout: every other format is built from
+  // the checklist alone.
+  const fourColOptions: Partial<PdfRenderingOptions> = {
+    ...pdfOptions,
+    blocks: sidecar?.['4col']?.blocks ?? {},
+  };
+
   for (const { id, name, extension } of formatsToProcess) {
     try {
       const outputFileName =
@@ -130,7 +150,7 @@ async function convertFile(
       const writtenFile = await serializeChecklistFile(
         checklistFile,
         id,
-        pdfOptions
+        id === FormatId.PDF4 ? fourColOptions : pdfOptions
       );
       console.log(`Saving ${name} as ${outputFile}`);
       fs.writeFileSync(
@@ -154,10 +174,22 @@ function findJsonFiles(dir: string, fileList: string[] = []): string[] {
     const fileStat = fs.lstatSync(filePath);
     if (fileStat.isDirectory()) {
       findJsonFiles(filePath, fileList);
-    } else if (path.extname(file) === '.json') {
+    } else if (path.extname(file) === '.json' && !isSidecar(file)) {
       fileList.push(filePath);
     }
   });
+  return fileList;
+}
+
+function findSidecars(dir: string, fileList: string[] = []): string[] {
+  for (const file of fs.readdirSync(dir)) {
+    const filePath = path.join(dir, file);
+    if (fs.lstatSync(filePath).isDirectory()) {
+      findSidecars(filePath, fileList);
+    } else if (isSidecar(file)) {
+      fileList.push(filePath);
+    }
+  }
   return fileList;
 }
 
@@ -264,6 +296,17 @@ async function main() {
   const jsonFiles = findJsonFiles(checklistsDir);
   if (jsonFiles.length === 0) {
     throw new Error(`No checklist JSON files found in ${checklistsDir}`);
+  }
+  for (const sidecarFile of findSidecars(checklistsDir)) {
+    if (!jsonFiles.includes(checklistPathFor(sidecarFile))) {
+      recordFailure(
+        sidecarFile,
+        'sidecar',
+        new Error(
+          `${sidecarFile}: no checklist file ${checklistPathFor(sidecarFile)} next to it`
+        )
+      );
+    }
   }
   for (const inputFile of jsonFiles) {
     const dirname = path.dirname(inputFile);

@@ -1,0 +1,328 @@
+{
+  "metadata": {
+    "name": "vspeeds",
+    "makeAndModel": "Cessna 182Q",
+    "aircraftInfo": "Sidecar sample: the V-speeds block as a table",
+    "manufacturerInfo": "Cessna"
+  },
+  "groups": [
+    {
+      "title": "Normal Procedures",
+      "category": "normal",
+      "checklists": [
+        {
+          "title": "V Speeds (KIAS) MGW 2,950 lb #",
+          "items": [
+            {
+              "prompt": "VNE 179 (red line)",
+              "type": "ITEM_PLAINTEXT"
+            },
+            {
+              "prompt": "VNO 143 (top of green arc)",
+              "type": "ITEM_PLAINTEXT"
+            },
+            {
+              "prompt": "VA 111 (100 at 2,450, 89 at 1,950 lb)",
+              "type": "ITEM_PLAINTEXT"
+            },
+            {
+              "prompt": "VFE 140 (flaps to 10°)",
+              "type": "ITEM_PLAINTEXT"
+            },
+            {
+              "prompt": "VFE 95 (flaps 10° to 40°)",
+              "type": "ITEM_PLAINTEXT"
+            },
+            {
+              "prompt": "VS 48 fwd CG, 41 aft (flaps up)",
+              "type": "ITEM_PLAINTEXT"
+            },
+            {
+              "prompt": "VSO 45 fwd CG, 38 aft (flaps 40°)",
+              "type": "ITEM_PLAINTEXT"
+            },
+            {
+              "prompt": "VR 50 (lift nose wheel)",
+              "type": "ITEM_PLAINTEXT"
+            },
+            {
+              "prompt": "VX 54 (62 at 10,000 ft)",
+              "type": "ITEM_PLAINTEXT"
+            },
+            {
+              "prompt": "VY 78 (72 at 10,000 ft)",
+              "type": "ITEM_PLAINTEXT"
+            },
+            {
+              "prompt": "Normal climb 85 to 95",
+              "type": "ITEM_PLAINTEXT"
+            },
+            {
+              "prompt": "Short field obstacle 57 (flaps 20°)",
+              "type": "ITEM_PLAINTEXT"
+            },
+            {
+              "prompt": "VG 70 (flaps up), 65 (flaps down)",
+              "type": "ITEM_PLAINTEXT"
+            },
+            {
+              "prompt": "VREF 70 to 80 (flaps up)",
+              "type": "ITEM_PLAINTEXT"
+            },
+            {
+              "prompt": "VREF 60 to 70 (flaps down)",
+              "type": "ITEM_PLAINTEXT"
+            },
+            {
+              "prompt": "VREF 60 (short field, flaps 40°)",
+              "type": "ITEM_PLAINTEXT"
+            },
+            {
+              "prompt": "Go around 55 (flaps 20°)",
+              "type": "ITEM_PLAINTEXT"
+            },
+            {
+              "prompt": "Crosswind demo 20 takeoff, 15 land",
+              "type": "ITEM_PLAINTEXT"
+            },
+            {
+              "prompt": "Autopilot max engage 165",
+              "type": "ITEM_PLAINTEXT"
+            },
+            {
+              "prompt": "Speeds at max gross weight",
+              "type": "ITEM_NOTE"
+            },
+            {
+              "prompt": "Best glide: see the emergency checklist",
+              "type": "ITEM_PLAINTEXT"
+            }
+          ]
+        },
+        {
+          "title": "Runup",
+          "items": [
+            {
+              "prompt": "Brakes",
+              "expectation": "HOLD, SET",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Cabin Doors, Windows",
+              "expectation": "CLOSED, LOCKED",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Flight Controls",
+              "expectation": "FREE, CORRECT",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Flight Instruments",
+              "expectation": "SET",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Fuel Selector",
+              "expectation": "BOTH",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Mixture",
+              "expectation": "RICH",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Elevator, Rudder Trim",
+              "expectation": "TAKEOFF",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Cowl Flaps",
+              "expectation": "OPEN",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Throttle",
+              "expectation": "1700 RPM",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "EIS",
+              "expectation": "CHT/EGT PAGE, NORMALIZE",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Outer knob to the CHT/EGT page, then inner knob to Normalized mode (GI 275 AFMS).",
+              "type": "ITEM_NOTE"
+            },
+            {
+              "prompt": "Magnetos",
+              "expectation": "R, L | DROP 150, DIFF 50",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Propeller",
+              "expectation": "CYCLE, RETURN FULL IN",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Carb Heat",
+              "expectation": "CHECK RPM DROP, COLD",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Engine Monitor",
+              "expectation": "CHECK, GREEN",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Ammeter, Volts",
+              "expectation": "CHECK",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Throttle",
+              "expectation": "IDLE CHECK, 1000 RPM",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "EIS",
+              "expectation": "MONITOR MODE, MAIN PAGE",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Inner knob back to Monitor mode, outer knob to the Main page.",
+              "type": "ITEM_NOTE"
+            },
+            {
+              "prompt": "Radios, Avionics",
+              "expectation": "SET",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Autopilot",
+              "expectation": "OFF",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Throttle Friction",
+              "expectation": "ADJUST",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Emergency Procedures",
+      "category": "emergency",
+      "checklists": [
+        {
+          "title": "*** Autopilot Malfunction / Trim Runaway ***",
+          "items": [
+            {
+              "prompt": "*** around a title marks memory items: fly them from memory, then confirm with the checklist.",
+              "type": "ITEM_NOTE"
+            },
+            {
+              "prompt": "MEMORY ITEMS",
+              "type": "ITEM_TITLE"
+            },
+            {
+              "prompt": "Control Wheel",
+              "expectation": "GRIP FIRMLY",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "AP DISC/TRIM INT",
+              "expectation": "PRESS AND HOLD",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "CONFIRM, THEN CONTINUE",
+              "type": "ITEM_TITLE"
+            },
+            {
+              "prompt": "Be prepared for high elevator control forces.",
+              "type": "ITEM_WARNING"
+            },
+            {
+              "prompt": "Aircraft Attitude",
+              "expectation": "MAINTAIN, REGAIN",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Elevator Trim",
+              "expectation": "RE-TRIM BY WHEEL",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "AUTOPILOT Breaker",
+              "expectation": "PULL",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "AP DISC/TRIM INT",
+              "expectation": "RELEASE",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Release the button only after the breaker is out. The breaker removes the autopilot, electric trim and ESP.",
+              "type": "ITEM_NOTE"
+            },
+            {
+              "prompt": "Do not overpower the autopilot in flight: the trim runs against you (GFC 500 AFMS).",
+              "type": "ITEM_NOTE"
+            }
+          ]
+        },
+        {
+          "title": "Inadvertent Icing",
+          "items": [
+            {
+              "prompt": "Pitot Heat",
+              "expectation": "ON",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Alt or Heading",
+              "expectation": "WARMER AIR",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Cabin Heat, Defroster",
+              "expectation": "MAX",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Propeller RPM",
+              "expectation": "INCREASE",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Carb Heat",
+              "expectation": "AS REQUIRED",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Flaps",
+              "expectation": "RETRACTED",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Nearest Airport",
+              "expectation": "LAND",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            },
+            {
+              "prompt": "Approach",
+              "expectation": "80-90 KIAS",
+              "type": "ITEM_CHALLENGE_RESPONSE"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
