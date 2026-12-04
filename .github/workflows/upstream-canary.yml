@@ -82,6 +82,8 @@ jobs:
     needs: [resolve, test]
     if: needs.test.result == 'success' && needs.resolve.outputs.pinnable == 'true'
     runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
     permissions:
       contents: write
       issues: write
@@ -91,6 +93,7 @@ jobs:
           ref: main
 
       - name: Commit new pin
+        id: commit
         env:
           PINNED: ${{ needs.resolve.outputs.pinned }}
           CANDIDATE: ${{ needs.resolve.outputs.candidate }}
@@ -106,6 +109,7 @@ jobs:
           # main may have moved while the build ran.
           git pull --rebase origin main
           git push origin HEAD:main
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Close upstream-break issue
         uses: actions/github-script@v9
@@ -125,6 +129,16 @@ jobs:
                 ...context.repo, issue_number: issue.number, state: 'closed',
               });
             }
+
+  # The pin's push, made with the workflow token, starts no CI run, and so no
+  # release: release the new pin here. The test job above built it already.
+  release:
+    needs: bump
+    uses: ./.github/workflows/release.yml
+    with:
+      ref: ${{ needs.bump.outputs.sha }}
+    permissions:
+      contents: write
 
   report:
     needs: [resolve, test]

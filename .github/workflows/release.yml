@@ -1,0 +1,72 @@
+name: Release
+
+# Releases each change to the action that reaches main: tags its commit
+# vX.Y.Z, moves the major tag (v1) to it, and makes a GitHub release with the
+# PRs since the last one. .github/scripts/next-version.sh works out the
+# version from the commits' messages, and skips changes that don't touch what
+# the action runs (workflows, tests, docs).
+#
+# CI calls this once the tests pass on a push to main. The upstream canary
+# calls it after it pushes a new efis-editor pin, since a push made with the
+# workflow token starts no workflow, CI included. Run it by hand to raise a
+# given part of the version.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'Commit to release. Empty releases the commit the calling workflow ran on'
+        type: string
+        required: false
+        default: ''
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Part of the version to raise. auto reads it from the commits since the last release'
+        type: choice
+        options: [auto, patch, minor, major]
+        default: auto
+
+# One release at a time, so two can't pick the same version.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          # The tags and history since the last release.
+          fetch-depth: 0
+
+      - name: Work out the version
+        id: version
+        env:
+          BUMP: ${{ inputs.bump || 'auto' }}
+        run: .github/scripts/next-version.sh "$BUMP" >> "$GITHUB_OUTPUT"
+
+      - name: Tag and release
+        if: steps.version.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          MAJOR: ${{ steps.version.outputs.major }}
+          PREVIOUS: ${{ steps.version.outputs.previous }}
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git tag -a "$VERSION" -m "$VERSION"
+          git tag -fa "$MAJOR" -m "$VERSION"
+          git push origin "refs/tags/$VERSION"
+          git push --force origin "refs/tags/$MAJOR"
+          gh release create "$VERSION" --verify-tag --title "$VERSION" --generate-notes \
+            ${PREVIOUS:+--notes-start-tag "$PREVIOUS"}
+          echo "Released [$VERSION]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$VERSION), and moved $MAJOR to it." >> "$GITHUB_STEP_SUMMARY"

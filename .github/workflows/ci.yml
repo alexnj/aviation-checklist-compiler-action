@@ -12,3 +12,11 @@ permissions:
 jobs:
   test:
     uses: ./.github/workflows/test-action.yml
+
+  # Releases what reached main, once its tests pass (release.yml).
+  release:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/release.yml
+    permissions:
+      contents: write
