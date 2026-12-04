@@ -122,8 +122,15 @@ A section's lines, each one of:
 | `Fuel Quantity~1`                      | The item's first occurrence (`~2` for the second), for a prompt the checklist has more than once.       |
 | `Fuel Quantity~1 => Fuel Qty – Check, Cap` | The text after `=>`, for that item. Every number in it must be in the item.                         |
 | `Climb\|Power => Climb: 23 In, 2400 RPM` | An item of another checklist than the section's `from`.                                                |
+| `Preflight\|Oil + Cruise\|Oil Temp => Oil: 6-8 QT, 245 F max` | The text after `=>`, for two or more items, joined by ` + `. Every number in it must be in one of them. |
 | `*Airspeed`                            | A memory item: each run of them is boxed in red.                                                         |
 | `!Stay Off Brakes (Placard)`           | A line with no item in the full checklist.                                                               |
+
+A line that cites more than one item, such as a line of the data strip
+that takes its numbers from two checklists, joins them with ` + `, each as a
+line cites one: `<item>` from the section's `from`, `<checklist>|<item>`, or
+either with `~2`. It needs its text, after `=>`. A prompt may hold ` + `
+itself: each item is the longest run of the line's parts that names one.
 
 A line prints as `Prompt – Response`. In the speeds band and the data strip,
 an item prints its prompt as it is. A section with a `from` and no `lines`
@@ -156,7 +163,9 @@ With `card` in `formats`, the build fails, naming the sidecar, when:
 
 - a line names no checklist or item in the full checklist;
 - a number in a line's short text isn't in its item, such as `Oil – 8 Min`
-  for `Oil Level – 9 QT MIN`;
+  for `Oil Level – 9 QT MIN`, or in any of its items, for a line that cites
+  more than one;
+- a line that cites more than one item has no text after `=>`;
 - a section isn't on the card, a title on the card names no section, or a
   title is on the card twice;
 - a section doesn't fit in its space on the page.
