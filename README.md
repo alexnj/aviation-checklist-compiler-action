@@ -197,6 +197,36 @@ set the rest of the stamp:
 - `CHECKLIST_DRAFT`: the card is marked DRAFT, not for operational use,
   unless it's `0`.
 
+## Versions
+
+Each change to the action that reaches `main` is released: its commit is
+tagged `vX.Y.Z`, the major tag (`v1`) moves to it, and a
+[GitHub release](https://github.com/alexnj/aviation-checklist-compiler-action/releases) lists its PRs. So a workflow can use the
+action at one of three levels:
+
+```yaml
+# The release's commit, which can't move: the steadiest. Dependabot reads the
+# version in the comment, and opens a PR to move both to each new release.
+- uses: alexnj/aviation-checklist-compiler-action@<commit SHA> # v1.2.0
+# The latest v1 release: fixes and features, nothing that breaks.
+- uses: alexnj/aviation-checklist-compiler-action@v1
+# Whatever is on main, released or not.
+- uses: alexnj/aviation-checklist-compiler-action@main
+```
+
+The [release workflow](.github/workflows/release.yml) runs once CI passes on
+`main`, and after the nightly canary moves the efis-editor pin. It reads the
+version from the commits since the last release, as
+[Conventional Commits](https://www.conventionalcommits.org/) does:
+
+- `feat!:` (any type with `!`), or a `BREAKING CHANGE:` footer, raises the
+  major: `v1.4.2` → `v2.0.0`.
+- `feat:` raises the minor: `v1.4.2` → `v1.5.0`.
+- Anything else raises the patch: `v1.4.2` → `v1.4.3`.
+
+A change only to the workflows, the tests or the docs makes no release. To
+raise a given part, run the workflow by hand with `bump` set.
+
 ## Upstream compatibility
 
 The action builds on [efis-editor](https://github.com/rdamazio/efis-editor).
@@ -218,7 +248,7 @@ behavior back, for example to pick up a new upstream format before the canary
 pins it, set `efis_editor_ref: main`:
 
 ```yaml
-- uses: alexnj/aviation-checklist-compiler-action@main
+- uses: alexnj/aviation-checklist-compiler-action@v1
   with:
     efis_editor_ref: main
 ```
