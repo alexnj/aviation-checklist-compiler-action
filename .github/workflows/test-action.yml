@@ -212,3 +212,41 @@ jobs:
             fi
           done
           exit $status
+
+      # With no bandHeight, the speeds band is sized to fit its speeds and
+      # boxes. Each folder in test/card-fit has a card that fits only so: a
+      # front column too long for a band of 175 pt, the old default, or speeds
+      # too long for it. The card builds as it is, and overflows with
+      # bandHeight 175, since a bandHeight given still sets the band.
+      - name: Check the speeds band is sized to fit
+        run: |
+          set -uo pipefail
+          status=0
+          for case_dir in action-src/test/card-fit/*/; do
+            case_name="$(basename "$case_dir")"
+            for height in fit 175; do
+              dir="card-fit/$case_name-$height"
+              mkdir -p "$dir"
+              cp action-src/test/checklists/sample.json "$dir/"
+              if [ "$height" = fit ]; then
+                cp "$case_dir/sample.sidecar.json" "$dir/"
+              else
+                jq '.cards["sample-card"].front.bandHeight = 175' \
+                  "$case_dir/sample.sidecar.json" > "$dir/sample.sidecar.json"
+              fi
+              node _action/dist/compiler.js --checklistsDir="$dir" \
+                --outputRootDir=card-fit-out --outputMdFile=card-fit.md \
+                --formats=card > "$dir.log" 2>&1
+              built=$?
+              if [ "$height" = fit ] && [ $built -ne 0 ]; then
+                echo "::error file=$case_dir::The card doesn't fit with its band sized to fit:"
+                cat "$dir.log"
+                status=1
+              elif [ "$height" = 175 ] && ! grep -q "overflows its space" "$dir.log"; then
+                echo "::error file=$case_dir::The card didn't overflow with bandHeight 175:"
+                cat "$dir.log"
+                status=1
+              fi
+            done
+          done
+          exit $status

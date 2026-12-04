@@ -244,12 +244,6 @@ function renderCard(card: CardBuild): Promise<Buffer> {
   // Front: the normal procedures in columns, then a band with the speeds in
   // three columns, and the boxes side by side under it.
   const { front, back } = layout;
-  doc.addPage();
-  header(front.title, front.subtitle);
-  const colLimit = H - M - front.bandHeight;
-  cols(columnsOf('front'), 32, colLimit, 'front');
-  let by = colLimit + 4;
-  doc.moveTo(M, by - 2).lineTo(W - M, by - 2).lineWidth(0.5).strokeColor('#999').stroke();
 
   // The speeds: a heading item starts a group. With no headings, the lines are
   // split evenly across the three columns; with headings, whole groups are.
@@ -285,6 +279,62 @@ function renderCard(card: CardBuild): Promise<Buffer> {
       acc += g.lines.length + 1.6;
     }
   }
+
+  // A column of the speeds, from y: returns where it ends. With `draw` false,
+  // it only measures.
+  const speedColumn = (
+    column: { head: string; lines: string[] }[],
+    x: number,
+    y: number,
+    draw: boolean
+  ) => {
+    for (const g of column) {
+      if (g.head) {
+        if (draw) {
+          doc
+            .font('Helvetica-Bold')
+            .fontSize(5.9)
+            .fillColor('#444')
+            .text(g.head, x, y, { width: w3, lineBreak: false });
+        }
+        y += 7.4;
+      }
+      doc.font('Helvetica').fontSize(6.1);
+      if (draw) {
+        doc.fillColor('#000');
+      }
+      for (const line of g.lines) {
+        const h = doc.heightOfString(line, { width: w3 });
+        if (draw) {
+          doc.text(line, x, y, { width: w3 });
+        }
+        y += h + 0.8;
+      }
+      y += 2;
+    }
+    return y;
+  };
+
+  // With no bandHeight, the band fits the speeds, as make-card.js sized it:
+  // 9 pt for their heading, their tallest column, and 6 pt. Boxes add the
+  // tallest box, its lines 2 pt from its edges.
+  const n = front.boxes.length;
+  const bw = (W - 2 * M - (n - 1) * G) / n;
+  const tallest = Math.max(...speedColumns.map((column) => speedColumn(column, 0, 0, false)));
+  const boxesHeight =
+    n === 0
+      ? 0
+      : Math.max(
+          ...front.boxes.map((title) => fit(0, 0, bw - 4, block(title), H, '', false) - 3)
+        ) + 4;
+  const bandHeight = front.bandHeight ?? 9 + tallest + 6 + boxesHeight;
+
+  doc.addPage();
+  header(front.title, front.subtitle);
+  const colLimit = H - M - bandHeight;
+  cols(columnsOf('front'), 32, colLimit, 'front');
+  let by = colLimit + 4;
+  doc.moveTo(M, by - 2).lineTo(W - M, by - 2).lineWidth(0.5).strokeColor('#999').stroke();
   doc
     .font('Helvetica-Bold')
     .fontSize(6.4)
@@ -293,30 +343,9 @@ function renderCard(card: CardBuild): Promise<Buffer> {
   const top = by + 9;
   let maxY = top;
   speedColumns.forEach((column, i) => {
-    let y = top;
-    const x = M + i * (w3 + G);
-    for (const g of column) {
-      if (g.head) {
-        doc
-          .font('Helvetica-Bold')
-          .fontSize(5.9)
-          .fillColor('#444')
-          .text(g.head, x, y, { width: w3, lineBreak: false });
-        y += 7.4;
-      }
-      doc.font('Helvetica').fontSize(6.1).fillColor('#000');
-      for (const line of g.lines) {
-        const h = doc.heightOfString(line, { width: w3 });
-        doc.text(line, x, y, { width: w3 });
-        y += h + 0.8;
-      }
-      y += 2;
-    }
-    maxY = Math.max(maxY, y);
+    maxY = Math.max(maxY, speedColumn(column, M + i * (w3 + G), top, true));
   });
   by = maxY + 2;
-  const n = front.boxes.length;
-  const bw = (W - 2 * M - (n - 1) * G) / n;
   front.boxes.forEach((title, i) => {
     const b = block(title);
     const bx = M + i * (bw + G);

@@ -55,7 +55,8 @@ export interface CardPage {
 
 export interface CardFront extends CardPage {
   speeds: string;
-  bandHeight: number;
+  // The band's height, in points, or undefined to size it to fit.
+  bandHeight?: number;
   boxes: string[];
 }
 
@@ -222,8 +223,8 @@ class SpecReader {
       ['title', 'data'],
       ['subtitle', 'columns']
     );
-    const bandHeight = front['bandHeight'] ?? 175;
-    if (typeof bandHeight !== 'number' || bandHeight <= 0) {
+    const bandHeight = front['bandHeight'];
+    if (bandHeight !== undefined && (typeof bandHeight !== 'number' || bandHeight <= 0)) {
       this.fail(`${where}.front.bandHeight`, 'must be a number of points');
     }
     const sections = card['sections'];
