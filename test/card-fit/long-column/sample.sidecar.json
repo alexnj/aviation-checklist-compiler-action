@@ -1,0 +1,142 @@
+{
+  "cards": {
+    "sample-card": {
+      "front": {
+        "title": "Cessna 140  Sample card",
+        "subtitle": "A test card for the compiler: its lines link to sample.json.",
+        "columns": [
+          [
+            "RUN-UP"
+          ],
+          [
+            "TAKEOFF"
+          ],
+          [
+            "NOTES"
+          ]
+        ],
+        "speeds": "Speeds (MPH)",
+        "boxes": [
+          "BEFORE LANDING"
+        ]
+      },
+      "back": {
+        "title": "Cessna 140  EMERGENCY",
+        "subtitle": "Boxed items are memory items.",
+        "columns": [
+          [
+            "ENGINE FIRE: START"
+          ]
+        ],
+        "data": "DATA"
+      },
+      "sections": {
+        "RUN-UP": {
+          "from": "Run-Up",
+          "color": "green",
+          "lines": [
+            "Brakes => Brakes – HOLD",
+            "Throttle~1",
+            "Magnetos => Mags – Check, L75 R50 max",
+            "Carb Heat~1 => Carb Heat – Check"
+          ]
+        },
+        "TAKEOFF": {
+          "from": "Takeoff",
+          "color": "orange",
+          "lines": [
+            "Flaps => Flaps – UP (Full Retract)",
+            "Throttle => Throttle – Full, 2300 min",
+            "!Lift off at 60"
+          ]
+        },
+        "Speeds (MPH)": {
+          "from": "Takeoff",
+          "lines": [
+            "Airspeed => Lift off 60",
+            "Climb|Airspeed => Vy 73, Vx 64",
+            "Before Landing|Speed => Approach 65 to 70"
+          ]
+        },
+        "BEFORE LANDING": {
+          "from": "Before Landing",
+          "color": "red",
+          "lines": [
+            "Fuel => Fuel – ON/BOTH",
+            "Fuel Mixture => Fuel Mixture – RICH"
+          ]
+        },
+        "ENGINE FIRE: START": {
+          "from": "Engine Fire During Starting",
+          "color": "red",
+          "lines": [
+            "*Throttle",
+            "*Fuel Selector~2 => Fuel – Off",
+            "Starter Switch => Starter – Crank 2 to 3 Min"
+          ]
+        },
+        "DATA": {
+          "color": "blue",
+          "lines": [
+            "!Fuel: 2 tanks of 12.5 gal"
+          ]
+        },
+        "NOTES": {
+          "color": "blue",
+          "lines": [
+            "!Note 1",
+            "!Note 2",
+            "!Note 3",
+            "!Note 4",
+            "!Note 5",
+            "!Note 6",
+            "!Note 7",
+            "!Note 8",
+            "!Note 9",
+            "!Note 10",
+            "!Note 11",
+            "!Note 12",
+            "!Note 13",
+            "!Note 14",
+            "!Note 15",
+            "!Note 16",
+            "!Note 17",
+            "!Note 18",
+            "!Note 19",
+            "!Note 20",
+            "!Note 21",
+            "!Note 22",
+            "!Note 23",
+            "!Note 24",
+            "!Note 25",
+            "!Note 26",
+            "!Note 27",
+            "!Note 28",
+            "!Note 29",
+            "!Note 30",
+            "!Note 31",
+            "!Note 32",
+            "!Note 33",
+            "!Note 34",
+            "!Note 35",
+            "!Note 36",
+            "!Note 37",
+            "!Note 38",
+            "!Note 39",
+            "!Note 40",
+            "!Note 41",
+            "!Note 42",
+            "!Note 43",
+            "!Note 44",
+            "!Note 45",
+            "!Note 46",
+            "!Note 47",
+            "!Note 48",
+            "!Note 49",
+            "!Note 50"
+          ]
+        }
+      }
+    }
+  }
+}

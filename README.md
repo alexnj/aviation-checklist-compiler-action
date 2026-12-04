@@ -164,7 +164,7 @@ leaves acronyms as they are: `ADI`, `ADS-B`, `ALT`, `AP`, `ASAP`, `ATC`,
 | `….front.title`, `.subtitle`         | The front's title, in the band at the top, and the line under it. The subtitle is optional. |
 | `….front.columns`                    | The front's columns, left to right, each a list of section titles. Optional: without them, the front's sections are balanced across four columns. |
 | `….front.speeds`                     | The section printed in the speeds band, in three columns.                                    |
-| `….front.bandHeight`                 | The height of the band at the foot of the front, in points. Default: `175`.                 |
+| `….front.bandHeight`                 | The height of the band at the foot of the front, in points. Optional: without it, the band is sized to fit its speeds and boxes, and the front's columns take the rest. |
 | `….front.boxes`                      | The sections boxed side by side under the speeds. Optional.                                  |
 | `….back.title`, `.subtitle`          | As on the front.                                                                             |
 | `….back.columns`                     | The back's columns. Optional: without them, the back's sections are balanced across three columns. |
