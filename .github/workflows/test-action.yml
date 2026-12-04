@@ -54,9 +54,69 @@ jobs:
               status=1
             fi
           done
+          # sample.json's sidecar has a card: the card format builds it as
+          # sample.card.pdf, and no file is named after the card itself.
+          if [ -z "$(find artifacts -type f -name sample.card.pdf)" ]; then
+            echo "::error file=action-src/test/checklists/sample.sidecar.json::Missing card PDF for sample.json"
+            status=1
+          fi
+          stray="$(find artifacts -type f -name 'sample-card.*')"
+          if [ -n "$stray" ]; then
+            echo "::error file=action-src/test/checklists/sample.sidecar.json::Files built for the card itself:"$'\n'"$stray"
+            status=1
+          fi
           empty="$(find artifacts -type f -empty)"
           if [ -n "$empty" ]; then
             echo "::error::Empty output files:"$'\n'"$empty"
+            status=1
+          fi
+          exit $status
+
+      # Checklists without cards build as they did before the card format:
+      # sample.json with no sidecar, and vspeeds.json, whose sidecar has no
+      # cards, with the default formats, which include card. No card PDF and
+      # no card column, and, at the pinned efis-editor, the same files and
+      # release table as main built before the card format (test/no-cards).
+      # Another efis-editor may have other formats, so the canary skips that.
+      - name: Check checklists without cards build as before
+        env:
+          EFIS_EDITOR_REF: ${{ inputs.efis_editor_ref }}
+        run: |
+          set -uo pipefail
+          status=0
+          mkdir -p no-cards
+          cp action-src/test/checklists/sample.json \
+            action-src/test/checklists/vspeeds.json \
+            action-src/test/checklists/vspeeds.sidecar.json no-cards/
+          if ! node _action/dist/compiler.js --checklistsDir=no-cards \
+              --outputRootDir=no-cards-out --outputMdFile=no-cards.md \
+              > no-cards.log 2>&1; then
+            echo "::error::Checklists without cards failed to build:"
+            cat no-cards.log
+            exit 1
+          fi
+          files="$(cd no-cards-out && find . -type f | sed 's|^\./||' | sort)"
+          card_files="$(echo "$files" | grep '\.card\.pdf$' || true)"
+          if [ -n "$card_files" ]; then
+            echo "::error::Card PDFs built for checklists without cards:"$'\n'"$card_files"
+            status=1
+          fi
+          if head -1 no-cards.md | grep -qi card; then
+            echo "::error::The release table has a card column with no cards:"
+            head -1 no-cards.md
+            status=1
+          fi
+          if [ -n "$EFIS_EDITOR_REF" ]; then
+            echo "efis-editor $EFIS_EDITOR_REF isn't the pin: files and table not compared with main's"
+            exit $status
+          fi
+          expected=action-src/test/no-cards
+          if ! diff -u "$expected/expected-files.txt" <(echo "$files"); then
+            echo "::error file=$expected/expected-files.txt::Checklists without cards built other files than before"
+            status=1
+          fi
+          if ! diff -u "$expected/expected.md" <(cat no-cards.md; echo); then
+            echo "::error file=$expected/expected.md::Checklists without cards have another release table than before"
             status=1
           fi
           exit $status
@@ -80,6 +140,32 @@ jobs:
               status=1
             elif ! grep -q "::error file=$dir/$case_name.sidecar.json::" "$dir.log"; then
               echo "::error file=$bad::The build failed without naming the sidecar:"
+              cat "$dir.log"
+              status=1
+            fi
+          done
+          exit $status
+
+      # Each folder in test/card-errors breaks the sample card: its sidecar
+      # goes over sample.json's. The build must fail, naming the sidecar.
+      - name: Check broken cards fail the build
+        run: |
+          set -uo pipefail
+          status=0
+          for case_dir in action-src/test/card-errors/*/; do
+            case_name="$(basename "$case_dir")"
+            dir="card-errors/$case_name"
+            mkdir -p "$dir"
+            cp action-src/test/checklists/sample.json \
+              action-src/test/checklists/sample.sidecar.json "$dir/"
+            cp "$case_dir"* "$dir/"
+            if node _action/dist/compiler.js --checklistsDir="$dir" \
+                --outputRootDir=card-errors-out --outputMdFile=card-errors.md \
+                --formats=card > "$dir.log" 2>&1; then
+              echo "::error file=$case_dir::The build passed with a broken card"
+              status=1
+            elif ! grep -q "::error file=$dir/sample.sidecar.json::" "$dir.log"; then
+              echo "::error file=$case_dir::The build failed without naming the card's sidecar:"
               cat "$dir.log"
               status=1
             fi

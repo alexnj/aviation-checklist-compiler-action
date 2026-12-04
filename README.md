@@ -38,9 +38,10 @@ builds as before.
 
 | Key                       | Description                                                                      |
 | ------------------------- | -------------------------------------------------------------------------------- |
-| `4col`                    | Layout for the 4-column PDF (`4col` format). No other format reads the sidecar.  |
+| `4col`                    | Layout for the 4-column PDF (`4col` format).                                     |
 | `4col.blocks`             | Maps a checklist title prefix to its layout. The longest matching prefix wins.   |
 | `4col.blocks.<p>.style`   | `table`: the checklist is drawn as a reference table (below).                    |
+| `cards`                   | The checklist's cards, for the `card` format ([Cards](#cards)).                  |
 
 A prefix matches the start of a checklist's title, after a trailing ` #` and
 `***` around the title are taken off. So `V Speeds` matches
@@ -58,6 +59,118 @@ The build fails, naming the sidecar, when a sidecar isn't valid JSON, has a
 key or a style the compiler doesn't know, has a block that matches no
 checklist in its file, or has no checklist file next to it. So a typo or a
 renamed checklist doesn't pass unnoticed.
+
+## Cards
+
+A card is a short checklist printed on both sides of a half-letter page:
+the normal procedures on the front, with a band of speeds and boxes at the
+foot, and the emergency procedures on the back.
+
+The `card` format builds a checklist's card from the checklist itself, by
+the `cards` key of its sidecar, as the `4col` format reads `4col`: which of
+its items each section of the card keeps, with short text where the card
+words an item differently, and where each section goes on the page. You edit
+the full checklist in efis-editor, and the card follows it. With `card` in
+`formats`, `<name>.json` builds `<name>.card.pdf`, beside `<name>.4col.pdf`.
+A checklist with more than one card builds one PDF for each, named by its
+card: `<name>.<card>.card.pdf`. A checklist without `cards` builds no card.
+The release table links a checklist's cards in its row.
+
+```json
+{
+  "cards": {
+    "N1080M": {
+      "front": {
+        "title": "Cessna 182Q  N1080M",
+        "subtitle": "Memory aid. Not a substitute for the POH.",
+        "columns": [["COCKPIT", "START"], ["BEFORE TAXI"], ["TAKEOFF"], ["LANDING"]],
+        "speeds": "V Speeds (KIAS)",
+        "boxes": ["SHORT / SOFT FIELD", "POWER SETTINGS"]
+      },
+      "back": {
+        "title": "N1080M  EMERGENCY AND ABNORMAL",
+        "columns": [["ENGINE FAILURE"], ["ENGINE FIRE"], ["GO AROUND"]],
+        "data": "N1080M DATA"
+      },
+      "sections": {
+        "COCKPIT": {
+          "from": "Preflight Inspection",
+          "color": "blue",
+          "lines": [
+            "Control Lock",
+            "Fuel Quantity~1 => Fuel Qty – Check, Cap",
+            "!Stay Off Brakes (Placard)"
+          ]
+        },
+        "V Speeds (KIAS)": { "from": "V Speeds" },
+        "ENGINE FAILURE": {
+          "from": "Engine Failure After Takeoff",
+          "color": "red",
+          "lines": ["*Airspeed => Airspeed – 70", "*Mixture"]
+        }
+      }
+    }
+  }
+}
+```
+
+A section's lines, each one of:
+
+| Line                                   | Prints                                                                                                   |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `Control Lock`                         | The item of the section's `from` checklist with that prompt, as the full checklist has it, its response in title case: `Control Lock – REMOVE` prints `Control Lock – Remove`. |
+| `Fuel Quantity~1`                      | The item's first occurrence (`~2` for the second), for a prompt the checklist has more than once.       |
+| `Fuel Quantity~1 => Fuel Qty – Check, Cap` | The text after `=>`, for that item. Every number in it must be in the item.                         |
+| `Climb\|Power => Climb: 23 In, 2400 RPM` | An item of another checklist than the section's `from`.                                                |
+| `*Airspeed`                            | A memory item: each run of them is boxed in red.                                                         |
+| `!Stay Off Brakes (Placard)`           | A line with no item in the full checklist.                                                               |
+
+A line prints as `Prompt – Response`. In the speeds band and the data strip,
+an item prints its prompt as it is. A section with a `from` and no `lines`
+keeps every item of that checklist, as it is: for the speeds band, its title
+items start groups, and its plain-text items are its lines.
+
+Title case capitalizes each word of a response, keeps `a`, `and`, `as`, `at`,
+`for`, `of`, `on`, `or`, `the`, `to` and `vs` lower case after the first, and
+leaves acronyms as they are: `ADI`, `ADS-B`, `ALT`, `AP`, `ASAP`, `ATC`,
+`ATIS`, `CDI`, `CHT`, `COM`, `EGT`, `EIS`, `ELT`, `FPI`, `GPS`, `HSI`, `IFR`,
+`KIAS`, `NAV`, `PFT`, `QT`, `RPM` and `VFR`. A card's `acronyms` adds to them.
+
+| Key                                  | Description                                                                                  |
+| ------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `cards.<card>`                       | A card, by its name, such as the airplane's tail number. A checklist may have more than one: each builds as `<name>.<card>.card.pdf`. |
+| `….front.title`, `.subtitle`         | The front's title, in the band at the top, and the line under it. The subtitle is optional. |
+| `….front.columns`                    | The front's columns, left to right, each a list of section titles.                           |
+| `….front.speeds`                     | The section printed in the speeds band, in three columns.                                    |
+| `….front.bandHeight`                 | The height of the band at the foot of the front, in points. Default: `175`.                 |
+| `….front.boxes`                      | The sections boxed side by side under the speeds. Optional.                                  |
+| `….back.title`, `.subtitle`          | As on the front.                                                                             |
+| `….back.columns`                     | The back's columns.                                                                          |
+| `….back.data`                        | The section printed across the foot of the back.                                             |
+| `….acronyms`                         | More words that title case leaves as they are. Optional.                                     |
+| `….sections.<title>.from`            | The checklist the section's lines come from: the start of its title, as in `4col.blocks`.    |
+| `….sections.<title>.color`           | The color of the section's head: `blue`, `green`, `orange`, `red`, `purple` or `yellow`.     |
+| `….sections.<title>.lines`           | The section's lines, in order, as above. Without it, every item of `from`.                   |
+
+With `card` in `formats`, the build fails, naming the sidecar, when:
+
+- a line names no checklist or item in the full checklist;
+- a number in a line's short text isn't in its item, such as `Oil – 8 Min`
+  for `Oil Level – 9 QT MIN`;
+- a section isn't on the card, a title on the card names no section, or a
+  title is on the card twice;
+- a section doesn't fit in its space on the page.
+
+So the card stays in step with the full checklist.
+
+The card's header prints the full checklist's revision: its number of
+commits and the date of its last one, from git. Two environment variables
+set the rest of the stamp:
+
+- `BUILD_STAMP`: the build, printed at the foot of each page. Default:
+  `Local build <time>`.
+- `CHECKLIST_DRAFT`: the card is marked DRAFT, not for operational use,
+  unless it's `0`.
 
 ## Upstream compatibility
 

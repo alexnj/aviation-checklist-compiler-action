@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import { ChecklistFile } from '../efis-editor/gen/ts/checklist';
+import { CardSpec, parseCards } from './card';
 
 // A sidecar holds a checklist file's layout, which the efis-editor spec has no
 // field for: `<name>.sidecar.json`, next to `<name>.json`.
@@ -19,6 +20,8 @@ export interface Sidecar {
   '4col'?: {
     blocks?: BlockLayouts;
   };
+  // The cards generated from this checklist, by name.
+  cards?: Record<string, CardSpec>;
 }
 
 export function sidecarPathFor(checklistPath: string): string {
@@ -91,13 +94,17 @@ export function parseSidecar(file: string, text: string): Sidecar {
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`${file}: not valid JSON: ${message}`);
   }
-  const root = checkKeys(file, '', json, ['4col']);
+  const root = checkKeys(file, '', json, ['4col', 'cards']);
+  const sidecar: Sidecar = {};
+  if (root['cards'] !== undefined) {
+    sidecar.cards = parseCards(file, root['cards']);
+  }
   if (root['4col'] === undefined) {
-    return {};
+    return sidecar;
   }
   const fourCol = checkKeys(file, '4col', root['4col'], ['blocks']);
   if (fourCol['blocks'] === undefined) {
-    return { '4col': {} };
+    return { ...sidecar, '4col': {} };
   }
   const blocks = fourCol['blocks'];
   if (!isObject(blocks)) {
@@ -119,7 +126,7 @@ export function parseSidecar(file: string, text: string): Sidecar {
     }
     layouts[prefix] = { style: style as BlockStyle };
   }
-  return { '4col': { blocks: layouts } };
+  return { ...sidecar, '4col': { blocks: layouts } };
 }
 
 // Reads a checklist's sidecar, if it has one, and checks that each block names
