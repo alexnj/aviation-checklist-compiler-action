@@ -9,9 +9,12 @@ import {
 } from '../efis-editor/src/model/formats/abstract-format';
 import {
   CARD_COLORS,
+  CARD_COLUMNS,
   CardBuild,
   CardColor,
+  CardSide,
   CardSource,
+  balanceColumns,
   cardLineItems,
   cardLineText,
   generateCard,
@@ -106,21 +109,37 @@ function renderCard(card: CardBuild): Promise<Buffer> {
   const colorOf = (color?: CardColor) => (color ? CARD_COLORS[color] : '#333');
 
   // A section: its head in a band of its color, then its lines. Each run of
-  // memory items is boxed.
-  function fit(x: number, y: number, w: number, b: Block, limit: number, label: string) {
+  // memory items is boxed. Returns where the next section starts. Without
+  // `draw`, it only measures the section.
+  function fit(
+    x: number,
+    y: number,
+    w: number,
+    b: Block,
+    limit: number,
+    label: string,
+    draw = true
+  ) {
     doc.font('Helvetica-Bold').fontSize(6.4);
-    doc.rect(x, y, w, 9.5).fill(colorOf(b.color));
-    doc.fillColor('#fff').text(b.head, x + 2, y + 1.9, { width: w - 4, lineBreak: false });
+    if (draw) {
+      doc.rect(x, y, w, 9.5).fill(colorOf(b.color));
+      doc.fillColor('#fff').text(b.head, x + 2, y + 1.9, { width: w - 4, lineBreak: false });
+    }
     y += 11.5;
-    doc.font('Helvetica').fontSize(FS).fillColor('#000');
+    doc.font('Helvetica').fontSize(FS);
+    if (draw) {
+      doc.fillColor('#000');
+    }
     let boxTop: number | null = null;
     const closeBox = () => {
       if (boxTop !== null) {
-        doc
-          .rect(x, boxTop - 1, w, y - boxTop + 1.2)
-          .lineWidth(0.6)
-          .strokeColor('#b3261e')
-          .stroke();
+        if (draw) {
+          doc
+            .rect(x, boxTop - 1, w, y - boxTop + 1.2)
+            .lineWidth(0.6)
+            .strokeColor('#b3261e')
+            .stroke();
+        }
         boxTop = null;
         y += 1.6;
       }
@@ -134,22 +153,50 @@ function renderCard(card: CardBuild): Promise<Buffer> {
         closeBox();
       }
       const h = doc.heightOfString(text, { width: w - (memory ? 4 : 2) });
-      doc.fillColor('#000');
-      if (y + h < H - 2) {
-        doc.text(text, x + (memory ? 2 : 1), y, { width: w - (memory ? 4 : 2) });
+      if (draw) {
+        doc.fillColor('#000');
+        if (y + h < H - 2) {
+          doc.text(text, x + (memory ? 2 : 1), y, { width: w - (memory ? 4 : 2) });
+        }
       }
       y += h + LH;
     }
     closeBox();
-    if (y > limit) {
+    if (draw && y > limit) {
       problems.push(`${label} "${b.head}" overflows its space by ${(y - limit).toFixed(0)} pt`);
     }
     return y + 3;
   }
 
+  const columnWidth = (n: number) => (W - 2 * M - (n - 1) * G) / n;
+
+  // A page's columns: its `columns`, or its sections balanced across the
+  // page's columns, by their heights. The build says how it split them, as
+  // `columns` that keep the split.
+  function columnsOf(side: CardSide): string[][] {
+    const given = layout[side].columns;
+    if (given) {
+      return given;
+    }
+    const titles = layout.flow[side] ?? [];
+    const n = CARD_COLUMNS[side];
+    const w = columnWidth(n);
+    const counts = balanceColumns(
+      titles.map((title) => fit(0, 0, w, block(title), Infinity, '', false)),
+      n
+    );
+    let at = 0;
+    const columns = counts.map((count) => titles.slice(at, (at += count)));
+    console.log(
+      `${card.sidecarFile}: card "${card.name}": the ${side}'s columns, balanced: ` +
+        JSON.stringify(columns)
+    );
+    return columns;
+  }
+
   function cols(columns: string[][], top: number, limit: number, label: string) {
     const n = columns.length;
-    const w = (W - 2 * M - (n - 1) * G) / n;
+    const w = columnWidth(n);
     columns.forEach((titles, i) => {
       let y = top;
       for (const title of titles) {
@@ -200,7 +247,7 @@ function renderCard(card: CardBuild): Promise<Buffer> {
   doc.addPage();
   header(front.title, front.subtitle);
   const colLimit = H - M - front.bandHeight;
-  cols(front.columns, 32, colLimit, 'front');
+  cols(columnsOf('front'), 32, colLimit, 'front');
   let by = colLimit + 4;
   doc.moveTo(M, by - 2).lineTo(W - M, by - 2).lineWidth(0.5).strokeColor('#999').stroke();
 
@@ -280,7 +327,7 @@ function renderCard(card: CardBuild): Promise<Buffer> {
   // Back: the emergency procedures in columns, and a data strip at the foot.
   doc.addPage();
   header(back.title, back.subtitle);
-  cols(back.columns, 32, H - M - 70, 'back');
+  cols(columnsOf('back'), 32, H - M - 70, 'back');
   const dy = H - M - 62;
   doc.moveTo(M, dy - 2).lineTo(W - M, dy - 2).lineWidth(0.5).strokeColor('#999').stroke();
   fit(M, dy, W - 2 * M, block(back.data), H, 'back data:');

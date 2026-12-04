@@ -22,6 +22,11 @@ export const CARD_COLORS = {
 } as const;
 export type CardColor = keyof typeof CARD_COLORS;
 
+// The number of columns on each page, when the card balances its sections
+// across them: four on the front and three on the back, as make-card.js had.
+export const CARD_COLUMNS = { front: 4, back: 3 } as const;
+export type CardSide = keyof typeof CARD_COLUMNS;
+
 // The words a response keeps in capitals when the card prints it in title
 // case. A card's `acronyms` adds to them.
 export const CARD_ACRONYMS = [
@@ -43,7 +48,9 @@ export interface CardSectionSpec {
 export interface CardPage {
   title: string;
   subtitle: string;
-  columns: string[][];
+  // The section titles in each column. Without them, the page takes the
+  // sections the card places nowhere else, balanced across its columns.
+  columns?: string[][];
 }
 
 export interface CardFront extends CardPage {
@@ -85,6 +92,9 @@ export interface CardSection {
 export interface CardLayout {
   front: CardFront;
   back: CardBack;
+  // The sections of a page with no `columns`, in order, for the renderer to
+  // balance across the page's columns once it has measured them.
+  flow: Partial<Record<CardSide, string[]>>;
   sections: Record<string, CardSection>;
 }
 
@@ -99,6 +109,7 @@ export interface CardSource {
 
 // A generated card, ready to render.
 export interface CardBuild {
+  name: string;
   layout: CardLayout;
   sidecarFile: string;
   // The full checklist's last change, from git: its date, and its number of
@@ -167,7 +178,10 @@ class SpecReader {
     return {
       title: this.string(`${where}.title`, value['title']),
       subtitle: this.optionalString(`${where}.subtitle`, value['subtitle']),
-      columns: this.columns(`${where}.columns`, value['columns']),
+      columns:
+        value['columns'] === undefined
+          ? undefined
+          : this.columns(`${where}.columns`, value['columns']),
     };
   }
 
@@ -198,14 +212,14 @@ class SpecReader {
     const front = this.object(
       `${where}.front`,
       card['front'],
-      ['title', 'columns', 'speeds'],
-      ['subtitle', 'bandHeight', 'boxes']
+      ['title', 'speeds'],
+      ['subtitle', 'columns', 'bandHeight', 'boxes']
     );
     const back = this.object(
       `${where}.back`,
       card['back'],
-      ['title', 'columns', 'data'],
-      ['subtitle']
+      ['title', 'data'],
+      ['subtitle', 'columns']
     );
     const bandHeight = front['bandHeight'] ?? 175;
     if (typeof bandHeight !== 'number' || bandHeight <= 0) {
@@ -344,17 +358,37 @@ function generateLayout(
   }
 
   // Every section is on the card once, and every title on the card names one.
+  const inColumns = (side: CardSide) =>
+    (spec[side].columns ?? []).flatMap((column, i) =>
+      column.map((title): [string, string] => [`${side}.columns[${i}]`, title])
+    );
   const placed: [string, string][] = [
-    ...spec.front.columns.flatMap((column, i) =>
-      column.map((title): [string, string] => [`front.columns[${i}]`, title])
-    ),
+    ...inColumns('front'),
     ['front.speeds', spec.front.speeds],
     ...spec.front.boxes.map((title): [string, string] => ['front.boxes', title]),
-    ...spec.back.columns.flatMap((column, i) =>
-      column.map((title): [string, string] => [`back.columns[${i}]`, title])
-    ),
+    ...inColumns('back'),
     ['back.data', spec.back.data],
   ];
+  // A page with no `columns` takes every section placed nowhere else, in the
+  // sidecar's order. One page has to say which sections are on it.
+  const flow: Partial<Record<CardSide, string[]>> = {};
+  const unplaced = Object.keys(spec.sections).filter(
+    (title) => !placed.some(([, placedTitle]) => placedTitle === title)
+  );
+  if (!spec.front.columns && !spec.back.columns) {
+    problems.push(
+      `${where}: neither the front nor the back has \`columns\`: give one page its columns, and the other takes the rest`
+    );
+  }
+  const side: CardSide | undefined = !spec.front.columns
+    ? 'front'
+    : !spec.back.columns
+      ? 'back'
+      : undefined;
+  if (side) {
+    flow[side] = unplaced;
+    placed.push(...unplaced.map((title): [string, string] => [`${side}.columns`, title]));
+  }
   const order: string[] = [];
   for (const [at, title] of placed) {
     if (order.includes(title)) {
@@ -484,7 +518,48 @@ function generateLayout(
     }
     sections[title] = { color: section.color, items, lines };
   }
-  return { front: spec.front, back: spec.back, sections };
+  return { front: spec.front, back: spec.back, flow, sections };
+}
+
+// Splits sections of the given heights, in order, into n columns, as even as
+// whole sections allow: the tallest column as short as it can be, and, of the
+// splits that give it, the one whose heights are closest to each other (the
+// least sum of their squares). A tie leaves the later columns shorter. Returns
+// each column's number of sections.
+export function balanceColumns(heights: number[], n: number): number[] {
+  const k = heights.length;
+  const at = [0];
+  heights.forEach((h, i) => at.push(at[i] + h));
+  // The splits of the first i sections into c columns: with the given cost of
+  // each column's height, the least total cost, and where the last column
+  // starts.
+  const split = (cost: (height: number) => number, total: (a: number, b: number) => number) => {
+    const best = [Array.from({ length: k + 1 }, (_, i) => (i === 0 ? 0 : Infinity))];
+    const from: number[][] = [[]];
+    for (let c = 1; c <= n; c++) {
+      best.push([]);
+      from.push([]);
+      for (let i = 0; i <= k; i++) {
+        best[c][i] = Infinity;
+        for (let j = i; j >= 0; j--) {
+          const value = total(best[c - 1][j], cost(at[i] - at[j]));
+          if (value < best[c][i]) {
+            best[c][i] = value;
+            from[c][i] = j;
+          }
+        }
+      }
+    }
+    return { best, from };
+  };
+  const tallest = split((h) => h, Math.max).best[n][k];
+  const { from } = split((h) => (h <= tallest + 1e-6 ? h * h : Infinity), (a, b) => a + b);
+  const counts: number[] = [];
+  for (let c = n, i = k; c > 0; c--) {
+    counts.unshift(i - from[c][i]);
+    i = from[c][i];
+  }
+  return counts;
 }
 
 // Generates a card from the full checklist. Throws, naming the sidecar, with
@@ -498,7 +573,12 @@ export function generateCard(card: CardSource, full: ChecklistFile): CardBuild {
         problems.join('\n  ')
     );
   }
-  return { layout, sidecarFile: card.sidecarFile, ...provenance(card.checklistPath) };
+  return {
+    name: card.name,
+    layout,
+    sidecarFile: card.sidecarFile,
+    ...provenance(card.checklistPath),
+  };
 }
 
 // The full checklist's last change, from git, or its file's date outside git.

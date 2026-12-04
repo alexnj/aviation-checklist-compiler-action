@@ -1,0 +1,222 @@
+{
+  "cards": {
+    "balanced-front": {
+      "front": {
+        "title": "Balanced front",
+        "subtitle": "A test card: its sections are balanced across the columns of one page.",
+        "speeds": "Speeds (MPH)"
+      },
+      "back": {
+        "title": "Balanced front  EMERGENCY",
+        "columns": [
+          [
+            "ENGINE FIRE: START",
+            "ENGINE OUT"
+          ],
+          [
+            "HOT START"
+          ],
+          [
+            "COLD START"
+          ]
+        ],
+        "data": "DATA"
+      },
+      "sections": {
+        "BEFORE TAXI": {
+          "from": "Before Taxi",
+          "color": "blue"
+        },
+        "WHILE TAXIING": {
+          "from": "While Taxiing",
+          "color": "blue"
+        },
+        "RUN-UP": {
+          "from": "Run-Up",
+          "color": "green"
+        },
+        "TAKEOFF": {
+          "from": "Takeoff",
+          "color": "orange"
+        },
+        "CLIMB": {
+          "from": "Climb",
+          "color": "orange"
+        },
+        "CRUISE": {
+          "from": "Cruise",
+          "color": "purple"
+        },
+        "DESCENT": {
+          "from": "Descent",
+          "color": "purple"
+        },
+        "BEFORE LANDING": {
+          "from": "Before Landing",
+          "color": "red"
+        },
+        "AFTER LANDING": {
+          "from": "After Landing",
+          "color": "blue"
+        },
+        "SECURE": {
+          "from": "Shut Down and Secure",
+          "color": "blue"
+        },
+        "ENGINE FIRE: START": {
+          "from": "Engine Fire During Starting",
+          "color": "red"
+        },
+        "ENGINE OUT": {
+          "from": "Engine Out Emergency",
+          "color": "red",
+          "lines": [
+            "*Suggested Glide",
+            "*Select Landing Site",
+            "Carb Heat",
+            "Mixture",
+            "Fuel Selector~1",
+            "Magnetos~1",
+            "Fuel Selector~2 => Fuel Selector – Off",
+            "Magnetos~2 => Magnetos – Off"
+          ]
+        },
+        "HOT START": {
+          "from": "Engine Start HOT",
+          "color": "yellow"
+        },
+        "COLD START": {
+          "from": "Engine Start COLD",
+          "color": "yellow"
+        },
+        "Speeds (MPH)": {
+          "from": "Takeoff",
+          "lines": [
+            "Airspeed => Lift off 60",
+            "Climb|Airspeed => Vy 73, Vx 64",
+            "Before Landing|Speed => Approach 65 to 70"
+          ]
+        },
+        "DATA": {
+          "color": "blue",
+          "lines": [
+            "!Fuel: 2 tanks of 12.5 gal"
+          ]
+        }
+      }
+    },
+    "balanced-back": {
+      "front": {
+        "title": "Balanced back",
+        "subtitle": "A test card: its sections are balanced across the columns of one page.",
+        "speeds": "Speeds (MPH)",
+        "columns": [
+          [
+            "BEFORE TAXI",
+            "WHILE TAXIING",
+            "RUN-UP"
+          ],
+          [
+            "TAKEOFF",
+            "CLIMB",
+            "CRUISE"
+          ],
+          [
+            "DESCENT",
+            "BEFORE LANDING"
+          ],
+          [
+            "AFTER LANDING",
+            "SECURE"
+          ]
+        ]
+      },
+      "back": {
+        "title": "Balanced back  EMERGENCY",
+        "data": "DATA"
+      },
+      "sections": {
+        "BEFORE TAXI": {
+          "from": "Before Taxi",
+          "color": "blue"
+        },
+        "WHILE TAXIING": {
+          "from": "While Taxiing",
+          "color": "blue"
+        },
+        "RUN-UP": {
+          "from": "Run-Up",
+          "color": "green"
+        },
+        "TAKEOFF": {
+          "from": "Takeoff",
+          "color": "orange"
+        },
+        "CLIMB": {
+          "from": "Climb",
+          "color": "orange"
+        },
+        "CRUISE": {
+          "from": "Cruise",
+          "color": "purple"
+        },
+        "DESCENT": {
+          "from": "Descent",
+          "color": "purple"
+        },
+        "BEFORE LANDING": {
+          "from": "Before Landing",
+          "color": "red"
+        },
+        "AFTER LANDING": {
+          "from": "After Landing",
+          "color": "blue"
+        },
+        "SECURE": {
+          "from": "Shut Down and Secure",
+          "color": "blue"
+        },
+        "ENGINE FIRE: START": {
+          "from": "Engine Fire During Starting",
+          "color": "red"
+        },
+        "ENGINE OUT": {
+          "from": "Engine Out Emergency",
+          "color": "red",
+          "lines": [
+            "*Suggested Glide",
+            "*Select Landing Site",
+            "Carb Heat",
+            "Mixture",
+            "Fuel Selector~1",
+            "Magnetos~1",
+            "Fuel Selector~2 => Fuel Selector – Off",
+            "Magnetos~2 => Magnetos – Off"
+          ]
+        },
+        "HOT START": {
+          "from": "Engine Start HOT",
+          "color": "yellow"
+        },
+        "COLD START": {
+          "from": "Engine Start COLD",
+          "color": "yellow"
+        },
+        "Speeds (MPH)": {
+          "from": "Takeoff",
+          "lines": [
+            "Airspeed => Lift off 60",
+            "Climb|Airspeed => Vy 73, Vx 64",
+            "Before Landing|Speed => Approach 65 to 70"
+          ]
+        },
+        "DATA": {
+          "color": "blue",
+          "lines": [
+            "!Fuel: 2 tanks of 12.5 gal"
+          ]
+        }
+      }
+    }
+  }
+}

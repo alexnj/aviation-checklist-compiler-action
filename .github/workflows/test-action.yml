@@ -146,6 +146,47 @@ jobs:
           done
           exit $status
 
+      # A page with no `columns` is balanced: test/card-balance has a card with
+      # no front columns and one with no back columns, over sample.json, and
+      # the splits the build must say it made, in order. The sample card gives
+      # both pages their columns, and the build balances neither.
+      - name: Check cards balance their columns
+        run: |
+          set -uo pipefail
+          status=0
+          expected=action-src/test/card-balance/expected.txt
+          mkdir -p card-balance
+          cp action-src/test/checklists/sample.json \
+            action-src/test/card-balance/sample.sidecar.json card-balance/
+          if ! node _action/dist/compiler.js --checklistsDir=card-balance \
+              --outputRootDir=card-balance-out --outputMdFile=card-balance.md \
+              --formats=card > card-balance.log 2>&1; then
+            echo "::error file=action-src/test/card-balance/sample.sidecar.json::Cards with balanced columns failed to build:"
+            cat card-balance.log
+            exit 1
+          fi
+          for card in balanced-front balanced-back; do
+            if [ -z "$(find card-balance-out -type f -name "sample.$card.card.pdf")" ]; then
+              echo "::error file=action-src/test/card-balance/sample.sidecar.json::Missing card PDF for $card"
+              status=1
+            fi
+          done
+          if ! diff -u <(sort "$expected") <(grep -o 'card ".*balanced: .*' card-balance.log | sort); then
+            echo "::error file=$expected::The cards' columns were balanced otherwise"
+            status=1
+          fi
+          mkdir -p card-columns
+          cp action-src/test/checklists/sample.json \
+            action-src/test/checklists/sample.sidecar.json card-columns/
+          node _action/dist/compiler.js --checklistsDir=card-columns \
+            --outputRootDir=card-columns-out --outputMdFile=card-columns.md \
+            --formats=card > card-columns.log 2>&1
+          if grep 'balanced:' card-columns.log; then
+            echo "::error file=action-src/test/checklists/sample.sidecar.json::A page with columns was balanced"
+            status=1
+          fi
+          exit $status
+
       # Each folder in test/card-errors breaks the sample card: its sidecar
       # goes over sample.json's. The build must fail, naming the sidecar.
       - name: Check broken cards fail the build

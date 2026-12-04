@@ -83,7 +83,6 @@ The release table links a checklist's cards in its row.
       "front": {
         "title": "Cessna 182Q  N1080M",
         "subtitle": "Memory aid. Not a substitute for the POH.",
-        "columns": [["COCKPIT", "START"], ["BEFORE TAXI"], ["TAKEOFF"], ["LANDING"]],
         "speeds": "V Speeds (KIAS)",
         "boxes": ["SHORT / SOFT FIELD", "POWER SETTINGS"]
       },
@@ -114,6 +113,22 @@ The release table links a checklist's cards in its row.
 }
 ```
 
+A page's sections are in columns: four on the front, and three on the back.
+The front above has no `columns`, so it takes every section the card places
+nowhere else, in the order of `sections`, and the build balances them: it
+spreads them across the page's columns, in order, so the columns' heights are
+as even as whole sections allow. The build prints each split it makes, as
+`columns`:
+
+```
+checklist.sidecar.json: card "N1080M": the front's columns, balanced: [["COCKPIT","START"],["BEFORE TAXI"],["TAKEOFF"],["LANDING"]]
+```
+
+A page's `columns` override that: each is a list of section titles, and the
+page has as many columns as the list. To move a section from the balanced
+split, copy the split into `columns` and edit it. One page of a card needs
+its `columns`, which say which sections are on it; the other takes the rest.
+
 A section's lines, each one of:
 
 | Line                                   | Prints                                                                                                   |
@@ -140,12 +155,12 @@ leaves acronyms as they are: `ADI`, `ADS-B`, `ALT`, `AP`, `ASAP`, `ATC`,
 | ------------------------------------ | -------------------------------------------------------------------------------------------- |
 | `cards.<card>`                       | A card, by its name, such as the airplane's tail number. A checklist may have more than one: each builds as `<name>.<card>.card.pdf`. |
 | `….front.title`, `.subtitle`         | The front's title, in the band at the top, and the line under it. The subtitle is optional. |
-| `….front.columns`                    | The front's columns, left to right, each a list of section titles.                           |
+| `….front.columns`                    | The front's columns, left to right, each a list of section titles. Optional: without them, the front's sections are balanced across four columns. |
 | `….front.speeds`                     | The section printed in the speeds band, in three columns.                                    |
 | `….front.bandHeight`                 | The height of the band at the foot of the front, in points. Default: `175`.                 |
 | `….front.boxes`                      | The sections boxed side by side under the speeds. Optional.                                  |
 | `….back.title`, `.subtitle`          | As on the front.                                                                             |
-| `….back.columns`                     | The back's columns.                                                                          |
+| `….back.columns`                     | The back's columns. Optional: without them, the back's sections are balanced across three columns. |
 | `….back.data`                        | The section printed across the foot of the back.                                             |
 | `….acronyms`                         | More words that title case leaves as they are. Optional.                                     |
 | `….sections.<title>.from`            | The checklist the section's lines come from: the start of its title, as in `4col.blocks`.    |
@@ -159,6 +174,7 @@ With `card` in `formats`, the build fails, naming the sidecar, when:
   for `Oil Level – 9 QT MIN`;
 - a section isn't on the card, a title on the card names no section, or a
   title is on the card twice;
+- neither the front nor the back has `columns`;
 - a section doesn't fit in its space on the page.
 
 So the card stays in step with the full checklist.
