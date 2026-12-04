@@ -74,8 +74,9 @@ export interface CardSpec {
 // A line of the generated card.
 export interface CardLine {
   line: string;
-  // `<checklist>|<item>` or `<checklist>|<item>~<n>` in the full checklist, or
-  // null for a line with no source.
+  // `<checklist>|<item>` or `<checklist>|<item>~<n>` in the full checklist,
+  // several joined by ' + ' for a line that cites more than one, or null for
+  // a line with no source.
   from: string | null;
   memory: boolean;
 }
@@ -337,6 +338,61 @@ function findSource(sources: Map<string, Source>, title: string): Source | undef
   );
 }
 
+// An item a card line cites, and its `from`.
+interface Cited {
+  item: ChecklistItem;
+  prompt: string;
+  from: string;
+}
+
+// The item a ref names: `<item>`, in the section's `from`, or
+// `<checklist>|<item>`, either with `~<n>` for its nth occurrence. Or what's
+// wrong with the ref.
+function citeItem(
+  ref: string,
+  sources: Map<string, Source>,
+  fromSource: Source | undefined
+): Cited | string {
+  const [, list, prompt, nth] = ref.match(/^(?:(.*?)\|)?(.*?)(?:~(\d+))?$/)!;
+  if (list === undefined && !fromSource) {
+    return `names no checklist: give the section a \`from\`, or write "<checklist>|<item>"`;
+  }
+  const source = list === undefined ? fromSource : findSource(sources, list);
+  if (!source) {
+    return `no checklist "${list}" in the full checklist`;
+  }
+  const n = nth ? +nth : 1;
+  const hits = source.items.filter(
+    (item) => item.type !== ChecklistItem_Type.ITEM_TITLE && stripPrompt(item.prompt) === prompt
+  );
+  if (hits.length < n) {
+    return `no item "${prompt}"` + (n > 1 ? ` (occurrence ${n})` : '') + ` in "${source.title}"`;
+  }
+  return { item: hits[n - 1], prompt, from: `${source.title}|${prompt}` + (nth ? `~${nth}` : '') };
+}
+
+// The items a line cites: one, or several joined by ' + '. A prompt may hold
+// ' + ' itself, so each item is the longest run of the parts that names one.
+function citeItems(
+  ref: string,
+  sources: Map<string, Source>,
+  fromSource: Source | undefined
+): (Cited | string)[] {
+  const parts = ref.split(' + ');
+  const cited: (Cited | string)[] = [];
+  for (let i = 0; i < parts.length; ) {
+    let end = parts.length;
+    let cite = citeItem(parts.slice(i, end).join(' + '), sources, fromSource);
+    while (typeof cite === 'string' && end > i + 1) {
+      end--;
+      cite = citeItem(parts.slice(i, end).join(' + '), sources, fromSource);
+    }
+    cited.push(cite);
+    i = end;
+  }
+  return cited;
+}
+
 // Generates a card's layout from the full checklist, or pushes every problem
 // found.
 function generateLayout(
@@ -466,54 +522,45 @@ function generateLayout(
         const arrow = spec.indexOf(' => ');
         const ref = arrow < 0 ? spec : spec.slice(0, arrow);
         const short = arrow < 0 ? undefined : spec.slice(arrow + 4);
-        const match = ref.match(/^(?:(.*?)\|)?(.*?)(?:~(\d+))?$/)!;
-        const [, list, prompt, nth] = match;
-        if (list === undefined && !section.from) {
-          problems.push(`${lineAt}: names no checklist: give the section a \`from\`, or write "<checklist>|<item>"`);
+        const cited = citeItems(ref, sources, fromSource);
+        const found = cited.filter((cite): cite is Cited => typeof cite !== 'string');
+        if (found.length < cited.length) {
+          for (const cite of cited) {
+            if (typeof cite === 'string') {
+              problems.push(`${lineAt}: ${cite}`);
+            }
+          }
           return;
         }
-        const source = list === undefined ? fromSource : findSource(sources, list);
-        if (!source) {
-          problems.push(`${lineAt}: no checklist "${list}" in the full checklist`);
+        if (found.length > 1 && short === undefined) {
+          problems.push(`${lineAt}: cites ${found.length} items: give the line its text, after " => "`);
           return;
         }
-        const n = nth ? +nth : 1;
-        const hits = source.items.filter(
-          (item) =>
-            item.type !== ChecklistItem_Type.ITEM_TITLE && stripPrompt(item.prompt) === prompt
-        );
-        if (hits.length < n) {
-          problems.push(
-            `${lineAt}: no item "${prompt}"` +
-              (n > 1 ? ` (occurrence ${n})` : '') +
-              ` in "${source.title}"`
-          );
-          return;
-        }
-        const item = hits[n - 1];
         let text: string;
         if (short === undefined) {
+          const { item, prompt } = found[0];
           text = plain
             ? item.prompt
             : prompt + (item.expectation ? ' – ' + titleCase(item.expectation, acronyms) : '');
         } else {
-          // Short text says no more than its item: every number on it is in the item.
+          // Short text says no more than its items: every number on it is in
+          // one of them.
           text = short;
-          const source = (item.prompt + ' ' + item.expectation).replace(/,/g, '');
+          const texts = found.map(({ item }) =>
+            (item.prompt + ' ' + item.expectation).replace(/,/g, '')
+          );
           for (const number of short.match(/\d+(?:\.\d+)?/g) ?? []) {
-            if (!source.includes(number)) {
+            if (!texts.some((source) => source.includes(number))) {
+              const quoted = found.map(({ item }) => `"${cardLineText(item)}"`);
               problems.push(
-                `${lineAt}: ${number} is not in its source, "${cardLineText(item)}"`
+                `${lineAt}: ${number} is not in ` +
+                  (found.length > 1 ? `any of its sources, ${quoted.join(', ')}` : `its source, ${quoted[0]}`)
               );
             }
           }
         }
         items.push(cardItem(text, plain));
-        lines.push({
-          line: text,
-          from: `${source.title}|${prompt}` + (nth ? `~${nth}` : ''),
-          memory,
-        });
+        lines.push({ line: text, from: found.map(({ from }) => from).join(' + '), memory });
       });
     }
     sections[title] = { color: section.color, items, lines };

@@ -66,7 +66,11 @@
         },
         "DATA": {
           "color": "blue",
-          "lines": ["!Fuel: 2 tanks of 12.5 gal"]
+          "lines": [
+            "!Fuel: 2 tanks of 12.5 gal",
+            "Preflight Inspection|Fuel Gauges (2x12.5 gal tanks, 4.8 gal/hr at 2400RPM) + Cruise|Throttle => Burn: 4.8 gal/hr at 2400 RPM, 2575 max",
+            "Preflight Inspection|Oil (4-6 quarts: W80 or 80AD, = SAE 40) + Cruise|Engine Instruments + Engine Start COLD|Oil Pressure => Oil: 4-6 qt, 30-40 PSI (10 min), 230 F max"
+          ]
         }
       }
     }
