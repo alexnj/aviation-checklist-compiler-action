@@ -121,6 +121,23 @@ jobs:
           fi
           exit $status
 
+      # test/layout/titles.json puts a checklist's last title (COMPLETE), and a
+      # title with items after it, each at a column's foot in the 4-column
+      # PDF. The first stays in its column, the second moves to the next.
+      # check-titles.mjs reads the PDF with efis-editor's pdfjs-dist.
+      - name: Check where titles at a column's foot go
+        run: |
+          set -uo pipefail
+          if ! node _action/dist/compiler.js --checklistsDir=action-src/test/layout \
+              --outputRootDir=layout-out --outputMdFile=layout.md \
+              --formats=4col > layout.log 2>&1; then
+            echo "::error::The layout fixture failed to build:"
+            cat layout.log
+            exit 1
+          fi
+          node action-src/test/layout/check-titles.mjs _action/efis-editor \
+            layout-out/action-src/test/layout/titles.4col.pdf
+
       # Each file in test/sidecar-errors is a broken sidecar for the vspeeds
       # fixture: the build must fail, naming the sidecar.
       - name: Check broken sidecars fail the build

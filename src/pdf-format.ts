@@ -491,8 +491,12 @@ export class PdfFormat extends AbstractChecklistFormat {
               // Skip items that are indented and over max permitted height.
               continue;
             }
+            // A title near a column's foot moves to the next column, over
+            // its items. A checklist's last title (say, COMPLETE) has none,
+            // so it stays with the checklist it ends.
             if (
               item.type == ChecklistItem_Type.ITEM_TITLE &&
+              nextItem &&
               itemHeight * 2 + y >= pageBottom
             ) {
               console.log(item.prompt, 'spilling over');
