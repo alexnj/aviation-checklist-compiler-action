@@ -251,10 +251,12 @@ jobs:
                 jq '.cards["sample-card"].front.bandHeight = 175' \
                   "$case_dir/sample.sidecar.json" > "$dir/sample.sidecar.json"
               fi
+              # Run with bash -e, as GitHub runs steps: a failed build is
+              # this check's to judge, so it mustn't end the step.
+              built=0
               node _action/dist/compiler.js --checklistsDir="$dir" \
                 --outputRootDir=card-fit-out --outputMdFile=card-fit.md \
-                --formats=card > "$dir.log" 2>&1
-              built=$?
+                --formats=card > "$dir.log" 2>&1 || built=$?
               if [ "$height" = fit ] && [ $built -ne 0 ]; then
                 echo "::error file=$case_dir::The card doesn't fit with its band sized to fit:"
                 cat "$dir.log"
