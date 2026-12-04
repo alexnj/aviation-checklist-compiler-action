@@ -7,6 +7,7 @@ import {
   AbstractChecklistFormat,
   ExportOptions,
 } from '../efis-editor/src/model/formats/abstract-format';
+import { BlockLayouts, blockFor } from './sidecar';
 
 export interface PdfRenderingOptions extends ExportOptions {
   outputGroupHeading: boolean;
@@ -15,6 +16,8 @@ export interface PdfRenderingOptions extends ExportOptions {
   colorEmergency: string;
   colorAbnormal: string;
   fontSize: number;
+  // From the checklist file's sidecar: checklist title prefix -> layout.
+  blocks: BlockLayouts;
 }
 
 const DEFAULT_OPTIONS: PdfRenderingOptions = {
@@ -24,6 +27,7 @@ const DEFAULT_OPTIONS: PdfRenderingOptions = {
   colorEmergency: '#FF0000',
   colorAbnormal: '#CF3400',
   fontSize: 9,
+  blocks: {},
 };
 
 export class PdfFormat extends AbstractChecklistFormat {
@@ -236,6 +240,163 @@ export class PdfFormat extends AbstractChecklistFormat {
         return totalHeight;
       };
 
+      // A checklist drawn as a reference table: a ruled box in the group's
+      // color, with the title in a filled band, and each line as a row split
+      // at its first number, the label bold on the left and the rest from a
+      // shared column edge, so the numbers line up.
+      const drawTable = (checklistInGroup: any, color: string) => {
+        const pad = 3;
+        const rowGap = 1;
+        const innerWidth = columnWidth - 2 * pad;
+        const fontSize = this._options.fontSize;
+
+        type Row = {
+          label?: string;
+          text: string;
+          font: string;
+          color?: string;
+          height: number;
+        };
+        const toRow = (item: any): Row | undefined => {
+          switch (item.type) {
+            case ChecklistItem_Type.ITEM_SPACE:
+              return undefined;
+            case ChecklistItem_Type.ITEM_TITLE:
+              return { text: item.prompt, font: 'Helvetica-Bold', height: 0 };
+            case ChecklistItem_Type.ITEM_WARNING:
+              return {
+                text: `WARNING: ${item.prompt}`,
+                font: 'Helvetica-Oblique',
+                color: 'red',
+                height: 0,
+              };
+            case ChecklistItem_Type.ITEM_NOTE:
+              return {
+                text: `NOTE: ${item.prompt}`,
+                font: 'Helvetica-Oblique',
+                height: 0,
+              };
+            case ChecklistItem_Type.ITEM_CHALLENGE_RESPONSE:
+              return {
+                label: item.prompt,
+                text: item.expectation,
+                font: 'Helvetica',
+                height: 0,
+              };
+          }
+          // Split at the first word that starts with a digit: "VNE 179 (red
+          // line)" is "VNE" and "179 (red line)".
+          const match = /^(.*?\S)\s+(\d.*)$/.exec(item.prompt);
+          return match
+            ? { label: match[1], text: match[2], font: 'Helvetica', height: 0 }
+            : { text: item.prompt, font: 'Helvetica', height: 0 };
+        };
+        // An ITEM_SPACE is a gap, with no row.
+        const rows: (Row | undefined)[] = checklistInGroup.items.map(toRow);
+
+        doc.fontSize(fontSize).font('Helvetica-Bold');
+        let labelWidth = 0;
+        for (const row of rows) {
+          if (row?.label !== undefined) {
+            labelWidth = Math.max(labelWidth, doc.widthOfString(row.label));
+          }
+        }
+        labelWidth = Math.min(labelWidth + 4, innerWidth * 0.4);
+        const valueX = pad + labelWidth;
+        const valueWidth = innerWidth - labelWidth;
+
+        const spaceHeight = 3;
+        for (const row of rows) {
+          if (!row) {
+            continue;
+          }
+          doc.font(row.font);
+          let height = doc.heightOfString(row.text, {
+            width: row.label === undefined ? innerWidth : valueWidth,
+          });
+          if (row.label !== undefined) {
+            doc.font('Helvetica-Bold');
+            height = Math.max(
+              height,
+              doc.heightOfString(row.label, { width: labelWidth - 4 })
+            );
+          }
+          row.height = height + rowGap;
+        }
+
+        const title = (checklistInGroup.title || '').toUpperCase();
+        doc.font('Helvetica-Bold').fontSize(fontSize);
+        const bandHeight = title
+          ? doc.heightOfString(title, { width: innerWidth, align: 'center' }) +
+            2 * 2
+          : 0;
+        const tableHeight =
+          bandHeight +
+          rows.reduce((sum, row) => sum + (row ? row.height : spaceHeight), 0) +
+          2 * pad;
+        const columnHeight = pageBottom - doc.page.margins.top;
+        if (y + tableHeight >= pageBottom && tableHeight <= columnHeight) {
+          moveToNextColumn();
+        }
+
+        let boxTop = y;
+        const openBox = (continued: boolean) => {
+          boxTop = y;
+          if (bandHeight) {
+            const x = getColumnX(currentColumn);
+            doc.rect(x, y, columnWidth, bandHeight).fillColor(color).fill();
+            doc
+              .fillColor('white')
+              .font('Helvetica-Bold')
+              .fontSize(fontSize)
+              .text(continued ? `${title} (CONT.)` : title, x + pad, y + 2, {
+                width: innerWidth,
+                align: 'center',
+              });
+          }
+          y += bandHeight + pad;
+        };
+        const closeBox = () => {
+          y += pad - rowGap;
+          doc
+            .rect(getColumnX(currentColumn), boxTop, columnWidth, y - boxTop)
+            .lineWidth(0.75)
+            .strokeColor(color)
+            .stroke();
+          doc.fillColor('black');
+        };
+
+        openBox(false);
+        for (const row of rows) {
+          if (!row) {
+            y += spaceHeight;
+            continue;
+          }
+          if (y + row.height + pad >= pageBottom) {
+            closeBox();
+            moveToNextColumn();
+            openBox(true);
+          }
+          const x = getColumnX(currentColumn);
+          doc.fontSize(fontSize).fillColor(row.color || 'black');
+          if (row.label !== undefined) {
+            doc
+              .font('Helvetica-Bold')
+              .text(row.label, x + pad, y, { width: labelWidth - 4 });
+            doc.font(row.font).text(row.text, x + valueX, y, {
+              width: valueWidth,
+            });
+          } else {
+            doc
+              .font(row.font)
+              .text(row.text, x + pad, y, { width: innerWidth });
+          }
+          y += row.height;
+        }
+        closeBox();
+        y += 8; // space after checklist
+      };
+
       for (const group of checklist.groups) {
         let groupCategoryColor = this._options.colorHeading;
         switch (group.category) {
@@ -268,6 +429,13 @@ export class PdfFormat extends AbstractChecklistFormat {
         }
 
         for (const checklistInGroup of group.checklists) {
+          if (
+            blockFor(this._options.blocks, checklistInGroup.title)?.style ===
+            'table'
+          ) {
+            drawTable(checklistInGroup, groupCategoryColor);
+            continue;
+          }
           const checklistHeight = calculateChecklistHeight(
             checklistInGroup,
             doc,

@@ -24,6 +24,41 @@ repository.
 | `pdf_font_size`                | PDF: Font size for text                                            | `number`  | `9`                    |
 | `comment_on_pr`                | Whether to post a comment with build links on pull requests        | `boolean` | `true`                 |
 
+## Sidecar files
+
+The checklist JSON follows efis-editor's file format, which has no field for
+layout, and rejects a key it doesn't know. So a checklist's layout goes in a
+file of its own, next to it: `<name>.sidecar.json` beside `<name>.json`. The
+compiler doesn't build sidecars as checklists. A checklist without a sidecar
+builds as before.
+
+```json
+{ "4col": { "blocks": { "V Speeds": { "style": "table" } } } }
+```
+
+| Key                       | Description                                                                      |
+| ------------------------- | -------------------------------------------------------------------------------- |
+| `4col`                    | Layout for the 4-column PDF (`4col` format). No other format reads the sidecar.  |
+| `4col.blocks`             | Maps a checklist title prefix to its layout. The longest matching prefix wins.   |
+| `4col.blocks.<p>.style`   | `table`: the checklist is drawn as a reference table (below).                    |
+
+A prefix matches the start of a checklist's title, after a trailing ` #` and
+`***` around the title are taken off. So `V Speeds` matches
+`V Speeds (KIAS) MGW 2,950 lb #`.
+
+The `table` style draws the checklist in a box in its group's color, with the
+title in a filled band at the top. Each line is a row, split at its first
+word that starts with a digit: the label (`VNE`) in bold on the left, and the
+rest (`179 (red line)`) from a shared column edge, so the numbers line up. A
+challenge/response item splits into its challenge and response. A line with
+no number, a note or a warning spans the row. Rows are tighter than in a
+checklist, and have no rule under each.
+
+The build fails, naming the sidecar, when a sidecar isn't valid JSON, has a
+key or a style the compiler doesn't know, has a block that matches no
+checklist in its file, or has no checklist file next to it. So a typo or a
+renamed checklist doesn't pass unnoticed.
+
 ## Upstream compatibility
 
 The action builds on [efis-editor](https://github.com/rdamazio/efis-editor).
