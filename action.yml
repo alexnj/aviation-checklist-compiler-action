@@ -37,7 +37,7 @@ inputs:
     required: false
     default: ''
   formats:
-    description: 'A comma-separated list of FormatIds to compile.'
+    description: 'A comma-separated list of FormatIds to compile. `card` builds the half-letter card of each checklist whose sidecar has `cards` (see the README)'
     type: string
     required: false
   pdf_output_group_heading:

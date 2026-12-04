@@ -9,6 +9,7 @@ import {
   serializeChecklistFile,
 } from '../efis-editor/src/model/formats/format-registry';
 import { PdfFormat, PdfRenderingOptions } from './pdf-format';
+import { CardFormat, CardRenderingOptions } from './card-format';
 import {
   checklistPathFor,
   isSidecar,
@@ -17,6 +18,10 @@ import {
 } from './sidecar';
 
 FORMAT_REGISTRY.register(PdfFormat, FormatId.PDF4, '4-col printable PDF', {
+  supportsImport: false,
+  extension: '.pdf',
+});
+FORMAT_REGISTRY.register(CardFormat, FormatId.CARD, 'Half-letter card PDF', {
   supportsImport: false,
   extension: '.pdf',
 });
@@ -99,7 +104,13 @@ function recordFailure(inputFile: string, format: string, error: unknown) {
   failures.push({ inputFile, format, error });
   const message = error instanceof Error ? error.message : String(error);
   // Workflow command so the failure shows up as an annotation in GitHub Actions.
-  console.log(`::error file=${inputFile}::${format}: ${message}`);
+  // Its message is one line: a card's list of problems keeps its line breaks
+  // escaped.
+  const escaped = message
+    .replace(/%/g, '%25')
+    .replace(/\r/g, '%0D')
+    .replace(/\n/g, '%0A');
+  console.log(`::error file=${inputFile}::${format}: ${escaped}`);
   console.error(error);
 }
 
@@ -133,35 +144,65 @@ async function convertFile(
     recordFailure(sidecarPathFor(inputFile), 'sidecar', error);
     return links;
   }
-  // Only the 4-column PDF reads the layout: every other format is built from
-  // the checklist alone.
+  // Only the 4-column PDF reads the layout, and the card format the cards:
+  // every other format is built from the checklist alone.
   const fourColOptions: Partial<PdfRenderingOptions> = {
     ...pdfOptions,
     blocks: sidecar?.['4col']?.blocks ?? {},
   };
+  // The card format builds a file for each card of the sidecar, named by the
+  // card when there's more than one, and none for a checklist without cards.
+  const sidecarFile = sidecarPathFor(inputFile);
+  const cards = Object.entries(sidecar?.cards ?? {});
+  const cardOutputs = cards.map(([name, spec]) => ({
+    infix: cards.length > 1 ? `.${name}` : '',
+    label: cards.length > 1 ? name : FormatId.CARD,
+    options: {
+      card: { name, spec, sidecarFile, checklistPath: inputFile },
+    } as CardRenderingOptions,
+    blame: sidecarFile,
+  }));
 
   for (const { id, name, extension } of formatsToProcess) {
-    try {
-      const outputFileName =
-        parsedInputPath.name +
-        `.${id}` +
-        ('.' + id.toString() === extension ? '' : extension);
-      const outputFile = path.join(outputDir, outputFileName);
-      const writtenFile = await serializeChecklistFile(
-        checklistFile,
-        id,
-        id === FormatId.PDF4 ? fourColOptions : pdfOptions
-      );
-      console.log(`Saving ${name} as ${outputFile}`);
-      fs.writeFileSync(
-        outputFile,
-        Buffer.from(await writtenFile.arrayBuffer())
-      );
-      const downloadUrl =
-        RELEASE_URL_PREFIX + outputFile.split('/').slice(2).join('.');
-      links[id] = `[${id}](${downloadUrl})`;
-    } catch (error) {
-      recordFailure(inputFile, id, error);
+    const outputs =
+      id === FormatId.CARD
+        ? cardOutputs
+        : [
+            {
+              infix: '',
+              label: id.toString(),
+              options: id === FormatId.PDF4 ? fourColOptions : pdfOptions,
+              blame: inputFile,
+            },
+          ];
+    const formatLinks: string[] = [];
+    for (const { infix, label, options, blame } of outputs) {
+      try {
+        const outputFileName =
+          parsedInputPath.name +
+          infix +
+          `.${id}` +
+          ('.' + id.toString() === extension ? '' : extension);
+        const outputFile = path.join(outputDir, outputFileName);
+        const writtenFile = await serializeChecklistFile(
+          checklistFile,
+          id,
+          options
+        );
+        console.log(`Saving ${name} as ${outputFile}`);
+        fs.writeFileSync(
+          outputFile,
+          Buffer.from(await writtenFile.arrayBuffer())
+        );
+        const downloadUrl =
+          RELEASE_URL_PREFIX + outputFile.split('/').slice(2).join('.');
+        formatLinks.push(`[${label}](${downloadUrl})`);
+      } catch (error) {
+        recordFailure(blame, id, error);
+      }
+    }
+    if (formatLinks.length > 0) {
+      links[id] = formatLinks.join(' · ');
     }
   }
   return links;
@@ -287,12 +328,6 @@ async function main() {
   }
   outputFormats.sort((a, b) => a.name.localeCompare(b.name));
 
-  const header =
-    '| Checklist | ' + outputFormats.map((f) => f.name).join(' | ') + ' |';
-  const separator =
-    '| --- | ' + outputFormats.map(() => '---').join(' | ') + ' |';
-  const tableRows = [header, separator];
-
   const jsonFiles = findJsonFiles(checklistsDir);
   if (jsonFiles.length === 0) {
     throw new Error(`No checklist JSON files found in ${checklistsDir}`);
@@ -308,6 +343,7 @@ async function main() {
       );
     }
   }
+  const fileLinks: [string, Record<string, string>][] = [];
   for (const inputFile of jsonFiles) {
     const dirname = path.dirname(inputFile);
     const outputDir = path.join(outputRootDir, dirname);
@@ -320,9 +356,23 @@ async function main() {
       outputFormats,
       pdfOptions
     );
-    const checklistName = path.basename(inputFile);
+    fileLinks.push([path.basename(inputFile), links]);
+  }
+
+  // The card column only when there's a card, so the table is as before for
+  // checklists without one.
+  const tableFormats = outputFormats.filter(
+    ({ id }) =>
+      id !== FormatId.CARD || fileLinks.some(([, links]) => links[id])
+  );
+  const header =
+    '| Checklist | ' + tableFormats.map((f) => f.name).join(' | ') + ' |';
+  const separator =
+    '| --- | ' + tableFormats.map(() => '---').join(' | ') + ' |';
+  const tableRows = [header, separator];
+  for (const [checklistName, links] of fileLinks) {
     const rowCells = [checklistName];
-    for (const format of outputFormats) {
+    for (const format of tableFormats) {
       rowCells.push(links[format.id] || ' ');
     }
     tableRows.push(`| ${rowCells.join(' | ')} |`);
