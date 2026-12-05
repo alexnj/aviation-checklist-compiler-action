@@ -155,6 +155,23 @@ jobs:
           node action-src/test/header/check-header.mjs _action/efis-editor \
             header-out/action-src/test/header/header.4col.pdf
 
+      # test/memory/memory.json's sidecar lists two of its checklists as memory
+      # checklists. Each format marks them: ★ before the title in the PDFs
+      # (drawn in the bundled font), ForeFlight, Garmin Pilot and CSV, and *
+      # in Garmin's .ace, which can't hold ★. check-memory.mjs reads them.
+      - name: Check memory checklists are marked
+        run: |
+          set -uo pipefail
+          if ! node _action/dist/compiler.js --checklistsDir=action-src/test/memory \
+              --outputRootDir=memory-out --outputMdFile=memory.md \
+              --formats=4col,card,fmd,gplt,csv,ace > memory.log 2>&1; then
+            echo "::error::The memory fixture failed to build:"
+            cat memory.log
+            exit 1
+          fi
+          node action-src/test/memory/check-memory.mjs _action/efis-editor \
+            memory-out/action-src/test/memory
+
       # Each file in test/sidecar-errors is a broken sidecar for the vspeeds
       # fixture: the build must fail, naming the sidecar.
       - name: Check broken sidecars fail the build
