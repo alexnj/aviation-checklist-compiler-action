@@ -22,7 +22,7 @@ repository.
 | `pdf_color_emergency`          | PDF: Color for emergency items                                     | `string`  | `#FF0000`              |
 | `pdf_color_abnormal`           | PDF: Color for abnormal items                                      | `string`  | `#CF3400`              |
 | `pdf_font_size`                | PDF: Font size for text                                            | `number`  | `9`                    |
-| `comment_on_pr`                | Whether to post a comment with build links on pull requests        | `boolean` | `true`                 |
+| `comment_on_pr`                | Whether to post a comment with build links on pull requests. A pull request from a fork gets no comment, since its token can't write one: the build log and the artifact are on the run | `boolean` | `true`                 |
 
 ## Sidecar files
 
