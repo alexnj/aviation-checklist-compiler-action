@@ -1,4 +1,5 @@
 import * as fs from 'fs';
+import * as path from 'path';
 import { ChecklistFile } from '../efis-editor/gen/ts/checklist';
 import { CardSpec, parseCards } from './card';
 
@@ -16,9 +17,15 @@ export interface BlockLayout {
 // Checklist title prefix -> its layout.
 export type BlockLayouts = Record<string, BlockLayout>;
 
+// The image types the 4-column PDF can draw (pdfkit's).
+export const LOGO_EXTENSIONS = ['.png', '.jpg', '.jpeg'];
+
 export interface Sidecar {
   '4col'?: {
     blocks?: BlockLayouts;
+    // An image for the header, left of the title: a path from the sidecar's
+    // folder, which readSidecar resolves.
+    logo?: string;
   };
   // The cards generated from this checklist, by name.
   cards?: Record<string, CardSpec>;
@@ -102,9 +109,23 @@ export function parseSidecar(file: string, text: string): Sidecar {
   if (root['4col'] === undefined) {
     return sidecar;
   }
-  const fourCol = checkKeys(file, '4col', root['4col'], ['blocks']);
+  const fourCol = checkKeys(file, '4col', root['4col'], ['blocks', 'logo']);
+  const fourColLayout: NonNullable<Sidecar['4col']> = {};
+  const logo = fourCol['logo'];
+  if (logo !== undefined) {
+    if (
+      typeof logo !== 'string' ||
+      !LOGO_EXTENSIONS.includes(path.extname(logo).toLowerCase())
+    ) {
+      throw new Error(
+        `${file}: 4col.logo is ${JSON.stringify(logo)} ` +
+          `(expected: a path to a ${LOGO_EXTENSIONS.join(', ')} file)`
+      );
+    }
+    fourColLayout.logo = logo;
+  }
   if (fourCol['blocks'] === undefined) {
-    return { ...sidecar, '4col': {} };
+    return { ...sidecar, '4col': fourColLayout };
   }
   const blocks = fourCol['blocks'];
   if (!isObject(blocks)) {
@@ -126,11 +147,12 @@ export function parseSidecar(file: string, text: string): Sidecar {
     }
     layouts[prefix] = { style: style as BlockStyle };
   }
-  return { ...sidecar, '4col': { blocks: layouts } };
+  return { ...sidecar, '4col': { ...fourColLayout, blocks: layouts } };
 }
 
 // Reads a checklist's sidecar, if it has one, and checks that each block names
-// a checklist in the file, so a renamed checklist doesn't pass unnoticed.
+// a checklist in the file, so a renamed checklist doesn't pass unnoticed, and
+// that its logo is there.
 export function readSidecar(
   checklistPath: string,
   checklistFile: ChecklistFile
@@ -140,6 +162,14 @@ export function readSidecar(
     return undefined;
   }
   const sidecar = parseSidecar(file, fs.readFileSync(file, 'utf-8'));
+  const logo = sidecar['4col']?.logo;
+  if (logo !== undefined) {
+    const logoFile = path.join(path.dirname(file), logo);
+    if (!fs.existsSync(logoFile)) {
+      throw new Error(`${file}: 4col.logo: no file at ${logoFile}`);
+    }
+    sidecar['4col'] = { ...sidecar['4col'], logo: logoFile };
+  }
   const titles = checklistFile.groups.flatMap((group) =>
     group.checklists.map((checklist) => normalizeTitle(checklist.title))
   );
