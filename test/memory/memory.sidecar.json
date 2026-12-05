@@ -1,0 +1,42 @@
+{
+  "memory": [
+    "Engine Fire In Flight",
+    "Engine Failure During Takeoff Roll Before Rotation"
+  ],
+  "cards": {
+    "memory-card": {
+      "front": {
+        "title": "Memory Test  N12345",
+        "subtitle": "A test card for the memory mark.",
+        "columns": [["BEFORE TAKEOFF"]],
+        "speeds": "Speeds (KIAS)"
+      },
+      "back": {
+        "title": "Memory Test  EMERGENCY",
+        "subtitle": "Boxed items are memory items (★ in the checklist).",
+        "columns": [["ENGINE FIRE IN FLIGHT"]],
+        "data": "DATA"
+      },
+      "sections": {
+        "BEFORE TAKEOFF": {
+          "from": "Before Takeoff",
+          "color": "green",
+          "lines": ["Fuel Selector", "Mixture"]
+        },
+        "Speeds (KIAS)": {
+          "from": "Speeds",
+          "lines": ["Rotate", "Glide"]
+        },
+        "ENGINE FIRE IN FLIGHT": {
+          "from": "Engine Fire In Flight",
+          "color": "red",
+          "lines": ["*Mixture", "*Fuel Selector"]
+        },
+        "DATA": {
+          "color": "blue",
+          "lines": ["!Fuel: 2 tanks of 20 gal"]
+        }
+      }
+    }
+  }
+}

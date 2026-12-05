@@ -1,0 +1,140 @@
+{
+  "cards": {
+    "sample-card": {
+      "front": {
+        "title": "Cessna 140  Sample card",
+        "subtitle": "A test card for the compiler: its lines link to sample.json.",
+        "columns": [
+          [
+            "RUN-UP"
+          ],
+          [
+            "TAKEOFF"
+          ]
+        ],
+        "speeds": "Speeds (MPH)",
+        "boxes": [
+          "BEFORE LANDING"
+        ]
+      },
+      "back": {
+        "title": "Cessna 140  EMERGENCY",
+        "subtitle": "Boxed items are memory items.",
+        "columns": [
+          [
+            "ENGINE FIRE: START"
+          ]
+        ],
+        "data": "DATA"
+      },
+      "sections": {
+        "RUN-UP": {
+          "from": "Run-Up",
+          "color": "green",
+          "lines": [
+            "Brakes => Brakes – HOLD",
+            "Throttle~1",
+            "Magnetos => Mags – Check, L75 R50 max",
+            "Carb Heat~1 => Carb Heat – Check"
+          ]
+        },
+        "TAKEOFF": {
+          "from": "Takeoff",
+          "color": "orange",
+          "lines": [
+            "Flaps => Flaps – UP (Full Retract)",
+            "Throttle => Throttle – Full, 2300 min",
+            "!Lift off at 60"
+          ]
+        },
+        "Speeds (MPH)": {
+          "lines": [
+            "!Speed 1",
+            "!Speed 2",
+            "!Speed 3",
+            "!Speed 4",
+            "!Speed 5",
+            "!Speed 6",
+            "!Speed 7",
+            "!Speed 8",
+            "!Speed 9",
+            "!Speed 10",
+            "!Speed 11",
+            "!Speed 12",
+            "!Speed 13",
+            "!Speed 14",
+            "!Speed 15",
+            "!Speed 16",
+            "!Speed 17",
+            "!Speed 18",
+            "!Speed 19",
+            "!Speed 20",
+            "!Speed 21",
+            "!Speed 22",
+            "!Speed 23",
+            "!Speed 24",
+            "!Speed 25",
+            "!Speed 26",
+            "!Speed 27",
+            "!Speed 28",
+            "!Speed 29",
+            "!Speed 30",
+            "!Speed 31",
+            "!Speed 32",
+            "!Speed 33",
+            "!Speed 34",
+            "!Speed 35",
+            "!Speed 36",
+            "!Speed 37",
+            "!Speed 38",
+            "!Speed 39",
+            "!Speed 40",
+            "!Speed 41",
+            "!Speed 42",
+            "!Speed 43",
+            "!Speed 44",
+            "!Speed 45",
+            "!Speed 46",
+            "!Speed 47",
+            "!Speed 48",
+            "!Speed 49",
+            "!Speed 50",
+            "!Speed 51",
+            "!Speed 52",
+            "!Speed 53",
+            "!Speed 54",
+            "!Speed 55",
+            "!Speed 56",
+            "!Speed 57",
+            "!Speed 58",
+            "!Speed 59",
+            "!Speed 60"
+          ]
+        },
+        "BEFORE LANDING": {
+          "from": "Before Landing",
+          "color": "red",
+          "lines": [
+            "Fuel => Fuel – ON/BOTH",
+            "Fuel Mixture => Fuel Mixture – RICH"
+          ]
+        },
+        "ENGINE FIRE: START": {
+          "from": "Engine Fire During Starting",
+          "color": "red",
+          "lines": [
+            "*Throttle",
+            "*Fuel Selector~2 => Fuel – Off",
+            "Starter Switch => Starter – Crank 2 to 3 Min"
+          ]
+        },
+        "DATA": {
+          "color": "blue",
+          "lines": [
+            "!Fuel: 2 tanks of 12.5 gal"
+          ]
+        }
+      }
+    }
+  }
+}
