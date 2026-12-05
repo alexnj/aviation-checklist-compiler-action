@@ -1,0 +1,23 @@
+{
+  "metadata": {
+    "name": "header",
+    "makeAndModel": "Header Test",
+    "aircraftInfo": "N12345",
+    "copyrightInfo": "(c) Test Club"
+  },
+  "groups": [
+    {
+      "title": "Normal",
+      "checklists": [
+        {
+          "title": "Preflight",
+          "items": [
+            { "type": "ITEM_NOTE", "prompt": "(c) Test Club. Rev 3, updated 2026-12-05." },
+            { "type": "ITEM_NOTE", "prompt": "Keep this note." },
+            { "type": "ITEM_CHALLENGE_RESPONSE", "prompt": "Fuel", "expectation": "CHECK" }
+          ]
+        }
+      ]
+    }
+  ]
+}

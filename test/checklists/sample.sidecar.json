@@ -1,0 +1,78 @@
+{
+  "cards": {
+    "sample-card": {
+      "front": {
+        "title": "Cessna 140  Sample card",
+        "subtitle": "A test card for the compiler: its lines link to sample.json.",
+        "columns": [
+          ["RUN-UP"],
+          ["TAKEOFF"]
+        ],
+        "speeds": "Speeds (MPH)",
+        "boxes": ["BEFORE LANDING"]
+      },
+      "back": {
+        "title": "Cessna 140  EMERGENCY",
+        "subtitle": "Boxed items are memory items.",
+        "columns": [
+          ["ENGINE FIRE: START"]
+        ],
+        "data": "DATA"
+      },
+      "sections": {
+        "RUN-UP": {
+          "from": "Run-Up",
+          "color": "green",
+          "lines": [
+            "Brakes => Brakes – HOLD",
+            "Throttle~1",
+            "Magnetos => Mags – Check, L75 R50 max",
+            "Carb Heat~1 => Carb Heat – Check"
+          ]
+        },
+        "TAKEOFF": {
+          "from": "Takeoff",
+          "color": "orange",
+          "lines": [
+            "Flaps => Flaps – UP (Full Retract)",
+            "Throttle => Throttle – Full, 2300 min",
+            "!Lift off at 60"
+          ]
+        },
+        "Speeds (MPH)": {
+          "from": "Takeoff",
+          "lines": [
+            "Airspeed => Lift off 60",
+            "Climb|Airspeed => Vy 73, Vx 64",
+            "Before Landing|Speed => Approach 65 to 70"
+          ]
+        },
+        "BEFORE LANDING": {
+          "from": "Before Landing",
+          "color": "red",
+          "lines": [
+            "Fuel => Fuel – ON/BOTH",
+            "Fuel Mixture => Fuel Mixture – RICH"
+          ]
+        },
+        "ENGINE FIRE: START": {
+          "from": "Engine Fire During Starting",
+          "color": "red",
+          "lines": [
+            "*Throttle",
+            "*Fuel Selector~2 => Fuel – Off",
+            "Starter Switch => Starter – Crank 2 to 3 Min"
+          ]
+        },
+        "DATA": {
+          "color": "blue",
+          "lines": [
+            "!Fuel: 2 tanks of 12.5 gal",
+            "Preflight Inspection|Fuel Gauges (2x12.5 gal tanks, 4.8 gal/hr at 2400RPM) + Cruise|Throttle => Burn: 4.8 gal/hr at 2400 RPM, 2575 max",
+            "Preflight Inspection|Oil (4-6 quarts: W80 or 80AD, = SAE 40) + Cruise|Engine Instruments + Engine Start COLD|Oil Pressure => Oil: 4-6 qt, 30-40 PSI (10 min), 230 F max"
+          ]
+        }
+      }
+    }
+  }
+}

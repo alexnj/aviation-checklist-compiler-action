@@ -40,6 +40,7 @@ jobs:
             status=1
           fi
           for fixture in action-src/test/checklists/*.json; do
+            case "$fixture" in *.sidecar.json) continue ;; esac
             base="$(basename "$fixture" .json)"
             outputs="$(find artifacts -type f -name "$base.*")"
             if [ -z "$outputs" ]; then
@@ -53,9 +54,252 @@ jobs:
               status=1
             fi
           done
+          # sample.json's sidecar has a card: the card format builds it as
+          # sample.card.pdf, and no file is named after the card itself.
+          if [ -z "$(find artifacts -type f -name sample.card.pdf)" ]; then
+            echo "::error file=action-src/test/checklists/sample.sidecar.json::Missing card PDF for sample.json"
+            status=1
+          fi
+          stray="$(find artifacts -type f -name 'sample-card.*')"
+          if [ -n "$stray" ]; then
+            echo "::error file=action-src/test/checklists/sample.sidecar.json::Files built for the card itself:"$'\n'"$stray"
+            status=1
+          fi
           empty="$(find artifacts -type f -empty)"
           if [ -n "$empty" ]; then
             echo "::error::Empty output files:"$'\n'"$empty"
             status=1
           fi
+          exit $status
+
+      # Checklists without cards build as they did before the card format:
+      # sample.json with no sidecar, and vspeeds.json, whose sidecar has no
+      # cards, with the default formats, which include card. No card PDF and
+      # no card column, and, at the pinned efis-editor, the same files and
+      # release table as main built before the card format (test/no-cards).
+      # Another efis-editor may have other formats, so the canary skips that.
+      - name: Check checklists without cards build as before
+        env:
+          EFIS_EDITOR_REF: ${{ inputs.efis_editor_ref }}
+        run: |
+          set -uo pipefail
+          status=0
+          mkdir -p no-cards
+          cp action-src/test/checklists/sample.json \
+            action-src/test/checklists/vspeeds.json \
+            action-src/test/checklists/vspeeds.sidecar.json no-cards/
+          if ! node _action/dist/compiler.js --checklistsDir=no-cards \
+              --outputRootDir=no-cards-out --outputMdFile=no-cards.md \
+              > no-cards.log 2>&1; then
+            echo "::error::Checklists without cards failed to build:"
+            cat no-cards.log
+            exit 1
+          fi
+          files="$(cd no-cards-out && find . -type f | sed 's|^\./||' | sort)"
+          card_files="$(echo "$files" | grep '\.card\.pdf$' || true)"
+          if [ -n "$card_files" ]; then
+            echo "::error::Card PDFs built for checklists without cards:"$'\n'"$card_files"
+            status=1
+          fi
+          if head -1 no-cards.md | grep -qi card; then
+            echo "::error::The release table has a card column with no cards:"
+            head -1 no-cards.md
+            status=1
+          fi
+          if [ -n "$EFIS_EDITOR_REF" ]; then
+            echo "efis-editor $EFIS_EDITOR_REF isn't the pin: files and table not compared with main's"
+            exit $status
+          fi
+          expected=action-src/test/no-cards
+          if ! diff -u "$expected/expected-files.txt" <(echo "$files"); then
+            echo "::error file=$expected/expected-files.txt::Checklists without cards built other files than before"
+            status=1
+          fi
+          if ! diff -u "$expected/expected.md" <(cat no-cards.md; echo); then
+            echo "::error file=$expected/expected.md::Checklists without cards have another release table than before"
+            status=1
+          fi
+          exit $status
+
+      # test/layout/titles.json puts a checklist's last title (COMPLETE), and a
+      # title with items after it, each at a column's foot in the 4-column
+      # PDF. The first stays in its column, the second moves to the next.
+      # check-titles.mjs reads the PDF with efis-editor's pdfjs-dist.
+      - name: Check where titles at a column's foot go
+        run: |
+          set -uo pipefail
+          if ! node _action/dist/compiler.js --checklistsDir=action-src/test/layout \
+              --outputRootDir=layout-out --outputMdFile=layout.md \
+              --formats=4col > layout.log 2>&1; then
+            echo "::error::The layout fixture failed to build:"
+            cat layout.log
+            exit 1
+          fi
+          node action-src/test/layout/check-titles.mjs _action/efis-editor \
+            layout-out/action-src/test/layout/titles.4col.pdf
+
+      # test/header/header.json has a copyright, a note at the top of a
+      # checklist that repeats it (as a build may stamp one), and a sidecar
+      # logo. The 4-column PDF prints the copyright in the header, leaves that
+      # note out, and draws the logo. check-header.mjs reads the PDF.
+      - name: Check the header's copyright and logo
+        run: |
+          set -uo pipefail
+          if ! node _action/dist/compiler.js --checklistsDir=action-src/test/header \
+              --outputRootDir=header-out --outputMdFile=header.md \
+              --formats=4col > header.log 2>&1; then
+            echo "::error::The header fixture failed to build:"
+            cat header.log
+            exit 1
+          fi
+          node action-src/test/header/check-header.mjs _action/efis-editor \
+            header-out/action-src/test/header/header.4col.pdf
+
+      # test/memory/memory.json's sidecar lists two of its checklists as memory
+      # checklists. Each format marks them: ★ before the title in the PDFs
+      # (drawn in the bundled font), ForeFlight, Garmin Pilot and CSV, and *
+      # in Garmin's .ace, which can't hold ★. check-memory.mjs reads them.
+      - name: Check memory checklists are marked
+        run: |
+          set -uo pipefail
+          if ! node _action/dist/compiler.js --checklistsDir=action-src/test/memory \
+              --outputRootDir=memory-out --outputMdFile=memory.md \
+              --formats=4col,card,fmd,gplt,csv,ace > memory.log 2>&1; then
+            echo "::error::The memory fixture failed to build:"
+            cat memory.log
+            exit 1
+          fi
+          node action-src/test/memory/check-memory.mjs _action/efis-editor \
+            memory-out/action-src/test/memory
+
+      # Each file in test/sidecar-errors is a broken sidecar for the vspeeds
+      # fixture: the build must fail, naming the sidecar.
+      - name: Check broken sidecars fail the build
+        run: |
+          set -uo pipefail
+          status=0
+          for bad in action-src/test/sidecar-errors/*.sidecar.json; do
+            case_name="$(basename "$bad" .sidecar.json)"
+            dir="sidecar-errors/$case_name"
+            mkdir -p "$dir"
+            cp action-src/test/checklists/vspeeds.json "$dir/$case_name.json"
+            cp "$bad" "$dir/"
+            if node _action/dist/compiler.js --checklistsDir="$dir" \
+                --outputRootDir=sidecar-errors-out --outputMdFile=sidecar-errors.md \
+                --formats=4col > "$dir.log" 2>&1; then
+              echo "::error file=$bad::The build passed with a broken sidecar"
+              status=1
+            elif ! grep -q "::error file=$dir/$case_name.sidecar.json::" "$dir.log"; then
+              echo "::error file=$bad::The build failed without naming the sidecar:"
+              cat "$dir.log"
+              status=1
+            fi
+          done
+          exit $status
+
+      # A page with no `columns` is balanced: test/card-balance has a card with
+      # no front columns and one with no back columns, over sample.json, and
+      # the splits the build must say it made, in order. The sample card gives
+      # both pages their columns, and the build balances neither.
+      - name: Check cards balance their columns
+        run: |
+          set -uo pipefail
+          status=0
+          expected=action-src/test/card-balance/expected.txt
+          mkdir -p card-balance
+          cp action-src/test/checklists/sample.json \
+            action-src/test/card-balance/sample.sidecar.json card-balance/
+          if ! node _action/dist/compiler.js --checklistsDir=card-balance \
+              --outputRootDir=card-balance-out --outputMdFile=card-balance.md \
+              --formats=card > card-balance.log 2>&1; then
+            echo "::error file=action-src/test/card-balance/sample.sidecar.json::Cards with balanced columns failed to build:"
+            cat card-balance.log
+            exit 1
+          fi
+          for card in balanced-front balanced-back; do
+            if [ -z "$(find card-balance-out -type f -name "sample.$card.card.pdf")" ]; then
+              echo "::error file=action-src/test/card-balance/sample.sidecar.json::Missing card PDF for $card"
+              status=1
+            fi
+          done
+          if ! diff -u <(sort "$expected") <(grep -o 'card ".*balanced: .*' card-balance.log | sort); then
+            echo "::error file=$expected::The cards' columns were balanced otherwise"
+            status=1
+          fi
+          mkdir -p card-columns
+          cp action-src/test/checklists/sample.json \
+            action-src/test/checklists/sample.sidecar.json card-columns/
+          node _action/dist/compiler.js --checklistsDir=card-columns \
+            --outputRootDir=card-columns-out --outputMdFile=card-columns.md \
+            --formats=card > card-columns.log 2>&1
+          if grep 'balanced:' card-columns.log; then
+            echo "::error file=action-src/test/checklists/sample.sidecar.json::A page with columns was balanced"
+            status=1
+          fi
+          exit $status
+
+      # Each folder in test/card-errors breaks the sample card: its sidecar
+      # goes over sample.json's. The build must fail, naming the sidecar.
+      - name: Check broken cards fail the build
+        run: |
+          set -uo pipefail
+          status=0
+          for case_dir in action-src/test/card-errors/*/; do
+            case_name="$(basename "$case_dir")"
+            dir="card-errors/$case_name"
+            mkdir -p "$dir"
+            cp action-src/test/checklists/sample.json \
+              action-src/test/checklists/sample.sidecar.json "$dir/"
+            cp "$case_dir"* "$dir/"
+            if node _action/dist/compiler.js --checklistsDir="$dir" \
+                --outputRootDir=card-errors-out --outputMdFile=card-errors.md \
+                --formats=card > "$dir.log" 2>&1; then
+              echo "::error file=$case_dir::The build passed with a broken card"
+              status=1
+            elif ! grep -q "::error file=$dir/sample.sidecar.json::" "$dir.log"; then
+              echo "::error file=$case_dir::The build failed without naming the card's sidecar:"
+              cat "$dir.log"
+              status=1
+            fi
+          done
+          exit $status
+
+      # With no bandHeight, the speeds band is sized to fit its speeds and
+      # boxes. Each folder in test/card-fit has a card that fits only so: a
+      # front column too long for a band of 175 pt, the old default, or speeds
+      # too long for it. The card builds as it is, and overflows with
+      # bandHeight 175, since a bandHeight given still sets the band.
+      - name: Check the speeds band is sized to fit
+        run: |
+          set -uo pipefail
+          status=0
+          for case_dir in action-src/test/card-fit/*/; do
+            case_name="$(basename "$case_dir")"
+            for height in fit 175; do
+              dir="card-fit/$case_name-$height"
+              mkdir -p "$dir"
+              cp action-src/test/checklists/sample.json "$dir/"
+              if [ "$height" = fit ]; then
+                cp "$case_dir/sample.sidecar.json" "$dir/"
+              else
+                jq '.cards["sample-card"].front.bandHeight = 175' \
+                  "$case_dir/sample.sidecar.json" > "$dir/sample.sidecar.json"
+              fi
+              # Run with bash -e, as GitHub runs steps: a failed build is
+              # this check's to judge, so it mustn't end the step.
+              built=0
+              node _action/dist/compiler.js --checklistsDir="$dir" \
+                --outputRootDir=card-fit-out --outputMdFile=card-fit.md \
+                --formats=card > "$dir.log" 2>&1 || built=$?
+              if [ "$height" = fit ] && [ $built -ne 0 ]; then
+                echo "::error file=$case_dir::The card doesn't fit with its band sized to fit:"
+                cat "$dir.log"
+                status=1
+              elif [ "$height" = 175 ] && ! grep -q "overflows its space" "$dir.log"; then
+                echo "::error file=$case_dir::The card didn't overflow with bandHeight 175:"
+                cat "$dir.log"
+                status=1
+              fi
+            done
+          done
           exit $status

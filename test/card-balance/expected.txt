@@ -1,0 +1,2 @@
+card "balanced-front": the front's columns, balanced: [["BEFORE TAXI","WHILE TAXIING","RUN-UP"],["TAKEOFF","CLIMB"],["CRUISE","DESCENT"],["BEFORE LANDING","AFTER LANDING","SECURE"]]
+card "balanced-back": the back's columns, balanced: [["ENGINE FIRE: START","ENGINE OUT"],["HOT START"],["COLD START"]]

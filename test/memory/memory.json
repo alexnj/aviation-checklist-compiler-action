@@ -1,0 +1,55 @@
+{
+  "metadata": {
+    "name": "memory",
+    "makeAndModel": "Memory Test",
+    "aircraftInfo": "N12345"
+  },
+  "groups": [
+    {
+      "title": "Normal",
+      "checklists": [
+        {
+          "title": "Before Takeoff",
+          "items": [
+            { "type": "ITEM_NOTE", "prompt": "★ before a title marks a memory checklist: fly it from memory, then confirm with the checklist." },
+            { "type": "ITEM_CHALLENGE_RESPONSE", "prompt": "Fuel Selector", "expectation": "BOTH" },
+            { "type": "ITEM_CHALLENGE_RESPONSE", "prompt": "Mixture", "expectation": "RICH" }
+          ]
+        },
+        {
+          "title": "Speeds",
+          "items": [
+            { "type": "ITEM_CHALLENGE_RESPONSE", "prompt": "Rotate", "expectation": "55" },
+            { "type": "ITEM_CHALLENGE_RESPONSE", "prompt": "Glide", "expectation": "70" }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Emergency",
+      "category": "emergency",
+      "checklists": [
+        {
+          "title": "Engine Fire In Flight",
+          "items": [
+            { "type": "ITEM_CHALLENGE_RESPONSE", "prompt": "Mixture", "expectation": "IDLE CUTOFF" },
+            { "type": "ITEM_CHALLENGE_RESPONSE", "prompt": "Fuel Selector", "expectation": "OFF" }
+          ]
+        },
+        {
+          "title": "Engine Failure During Takeoff Roll Before Rotation #",
+          "items": [
+            { "type": "ITEM_CHALLENGE_RESPONSE", "prompt": "Throttle", "expectation": "IDLE" },
+            { "type": "ITEM_CHALLENGE_RESPONSE", "prompt": "Brakes", "expectation": "APPLY" }
+          ]
+        },
+        {
+          "title": "Electrical Fire",
+          "items": [
+            { "type": "ITEM_CHALLENGE_RESPONSE", "prompt": "Master Switch", "expectation": "OFF" }
+          ]
+        }
+      ]
+    }
+  ]
+}

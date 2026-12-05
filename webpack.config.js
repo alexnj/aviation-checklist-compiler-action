@@ -10,7 +10,9 @@ module.exports = {
         use: 'ts-loader',
         exclude: /node_modules/,
       },
-      { test: /\.afm$/, loader: 'raw-loader'}
+      { test: /\.afm$/, loader: 'raw-loader'},
+      // The memory mark's font (src/marks.ts), in the bundle as a data URL.
+      { test: /\.ttf$/, type: 'asset/inline' }
     ],
   },
   resolve: {
