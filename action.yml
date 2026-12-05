@@ -71,7 +71,7 @@ inputs:
     required: false
     default: 9
   comment_on_pr:
-    description: 'Whether to post a comment with build links on pull requests'
+    description: "Whether to post a comment with build links on pull requests. A fork's pull request gets none, since its token can't write one: the build log and the artifact are on the run"
     type: boolean
     required: false
     default: true
@@ -184,7 +184,7 @@ runs:
         path: ${{ inputs.compiler_output_directory }}
 
     - name: Prepare PR comment
-      if: github.event_name == 'pull_request' && inputs.comment_on_pr == 'true'
+      if: github.event_name == 'pull_request' && inputs.comment_on_pr == 'true' && github.event.pull_request.head.repo.full_name == github.repository
       run: |
         echo "<!-- create-or-update-comment -->" > comment-body.md
         echo "### ✅ Checklists Compilation" >> comment-body.md
@@ -196,7 +196,7 @@ runs:
       working-directory: .
 
     - name: Comment on PR
-      if: github.event_name == 'pull_request' && inputs.comment_on_pr == 'true'
+      if: github.event_name == 'pull_request' && inputs.comment_on_pr == 'true' && github.event.pull_request.head.repo.full_name == github.repository
       uses: peter-evans/create-or-update-comment@v5
       with:
         issue-number: ${{ github.event.pull_request.number }}
