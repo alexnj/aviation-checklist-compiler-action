@@ -138,6 +138,23 @@ jobs:
           node action-src/test/layout/check-titles.mjs _action/efis-editor \
             layout-out/action-src/test/layout/titles.4col.pdf
 
+      # test/header/header.json has a copyright, a note at the top of a
+      # checklist that repeats it (as a build may stamp one), and a sidecar
+      # logo. The 4-column PDF prints the copyright in the header, leaves that
+      # note out, and draws the logo. check-header.mjs reads the PDF.
+      - name: Check the header's copyright and logo
+        run: |
+          set -uo pipefail
+          if ! node _action/dist/compiler.js --checklistsDir=action-src/test/header \
+              --outputRootDir=header-out --outputMdFile=header.md \
+              --formats=4col > header.log 2>&1; then
+            echo "::error::The header fixture failed to build:"
+            cat header.log
+            exit 1
+          fi
+          node action-src/test/header/check-header.mjs _action/efis-editor \
+            header-out/action-src/test/header/header.4col.pdf
+
       # Each file in test/sidecar-errors is a broken sidecar for the vspeeds
       # fixture: the build must fail, naming the sidecar.
       - name: Check broken sidecars fail the build

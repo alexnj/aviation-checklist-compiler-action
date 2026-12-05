@@ -41,6 +41,7 @@ builds as before.
 | `4col`                    | Layout for the 4-column PDF (`4col` format).                                     |
 | `4col.blocks`             | Maps a checklist title prefix to its layout. The longest matching prefix wins.   |
 | `4col.blocks.<p>.style`   | `table`: the checklist is drawn as a reference table (below).                    |
+| `4col.logo`               | An image for the header, left of the title and aircraft lines: a PNG or JPEG, from the sidecar's folder. |
 | `cards`                   | The checklist's cards, for the `card` format ([Cards](#cards)).                  |
 
 A prefix matches the start of a checklist's title, after a trailing ` #` and
@@ -55,9 +56,16 @@ challenge/response item splits into its challenge and response. A line with
 no number, a note or a warning spans the row. Rows are tighter than in a
 checklist, and have no rule under each.
 
+The 4-column PDF's header prints the checklist's `copyrightInfo` in small
+type, across the header's width, under the title, the aircraft line and the
+logo. A note that begins with the copyright, such as
+one a build stamps at the top of a checklist for the formats with no header,
+is left out of the 4-column PDF. The other formats keep it.
+
 The build fails, naming the sidecar, when a sidecar isn't valid JSON, has a
 key or a style the compiler doesn't know, has a block that matches no
-checklist in its file, or has no checklist file next to it. So a typo or a
+checklist in its file, has a logo that isn't there or isn't a PNG or JPEG, or
+has no checklist file next to it. So a typo or a
 renamed checklist doesn't pass unnoticed.
 
 ## Cards

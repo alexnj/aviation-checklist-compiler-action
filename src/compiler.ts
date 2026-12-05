@@ -149,6 +149,7 @@ async function convertFile(
   const fourColOptions: Partial<PdfRenderingOptions> = {
     ...pdfOptions,
     blocks: sidecar?.['4col']?.blocks ?? {},
+    logo: sidecar?.['4col']?.logo,
   };
   // The card format builds a file for each card of the sidecar, named by the
   // card when there's more than one, and none for a checklist without cards.

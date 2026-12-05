@@ -18,6 +18,8 @@ export interface PdfRenderingOptions extends ExportOptions {
   fontSize: number;
   // From the checklist file's sidecar: checklist title prefix -> layout.
   blocks: BlockLayouts;
+  // From the sidecar too: an image file for the header, left of the title.
+  logo?: string;
 }
 
 const DEFAULT_OPTIONS: PdfRenderingOptions = {
@@ -49,6 +51,23 @@ export class PdfFormat extends AbstractChecklistFormat {
   }
 
   private async generatePdf(checklist: ChecklistFile): Promise<Buffer> {
+    // The header prints the copyright. A note that repeats it (a build may
+    // stamp one at the top of a checklist, for formats with no header) is
+    // left out here. The other formats are built from the same checklist, so
+    // it's filtered in a copy.
+    const copyright = checklist.metadata?.copyrightInfo?.trim() || '';
+    const repeatsCopyright = (item: any) =>
+      copyright !== '' &&
+      item.type === ChecklistItem_Type.ITEM_NOTE &&
+      item.prompt.trim().startsWith(copyright);
+    const groups = checklist.groups.map((group) => ({
+      ...group,
+      checklists: group.checklists.map((checklistInGroup) => ({
+        ...checklistInGroup,
+        items: checklistInGroup.items.filter((item) => !repeatsCopyright(item)),
+      })),
+    }));
+
     return new Promise((resolve) => {
       const doc = new PDFDocument({
         size: 'LETTER',
@@ -95,24 +114,57 @@ export class PdfFormat extends AbstractChecklistFormat {
         .lineWidth(0.5)
         .strokeColor(this._options.colorHeading)
         .stroke();
-      headerY += 5;
+      headerY += 7;
+
+      // A logo sits left of the title and aircraft lines, which are centered
+      // in the rest. The copyright spans the header's width, under both.
+      const logoHeight = 30;
+      const logoGap = 6;
+      const logo = this._options.logo
+        ? (doc as any).openImage(this._options.logo)
+        : undefined;
+      const logoWidth = logo ? (logoHeight * logo.width) / logo.height : 0;
+      const textX = logo ? headerX + logoWidth + logoGap : headerX;
+      const textWidth = headerX + headerWidth - textX;
 
       doc
         .fillColor(this._options.colorHeading)
         .fontSize(14)
         .font('Helvetica-Bold')
-        .text(checklist.metadata?.makeAndModel || '', headerX, headerY, {
-          width: headerWidth,
+        .text(checklist.metadata?.makeAndModel || '', textX, headerY, {
+          width: textWidth,
           align: 'center',
         });
       doc
         .fontSize(10)
         .font('Helvetica')
-        .text(checklist.metadata?.aircraftInfo || '', headerX, doc.y, {
-          width: headerWidth,
+        .text(checklist.metadata?.aircraftInfo || '', textX, doc.y, {
+          width: textWidth,
           align: 'center',
         });
       doc.fillColor('black');
+      if (logo) {
+        // Centered on the lines beside it, or under their top when they're
+        // shorter.
+        const textHeight = doc.y - headerY;
+        doc.image(
+          logo,
+          headerX,
+          headerY + Math.max(0, (textHeight - logoHeight) / 2),
+          { height: logoHeight }
+        );
+        doc.y = Math.max(doc.y, headerY + logoHeight);
+      }
+      if (copyright) {
+        doc
+          .fontSize(6.5)
+          .fillColor('#444444')
+          .text(copyright, headerX, doc.y + 1, {
+            width: headerWidth,
+            align: 'center',
+          });
+        doc.fillColor('black');
+      }
 
       headerY = doc.y + 5;
       doc
@@ -397,7 +449,7 @@ export class PdfFormat extends AbstractChecklistFormat {
         y += 8; // space after checklist
       };
 
-      for (const group of checklist.groups) {
+      for (const group of groups) {
         let groupCategoryColor = this._options.colorHeading;
         switch (group.category) {
           case 2:
