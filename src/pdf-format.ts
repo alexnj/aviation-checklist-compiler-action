@@ -1,4 +1,5 @@
 import PDFDocument from 'pdfkit';
+import { withMarks } from './marks';
 import {
   ChecklistFile,
   ChecklistItem_Type,
@@ -69,11 +70,13 @@ export class PdfFormat extends AbstractChecklistFormat {
     }));
 
     return new Promise((resolve) => {
-      const doc = new PDFDocument({
-        size: 'LETTER',
-        layout: 'landscape',
-        margins: { top: 20, bottom: 20, left: 15, right: 15 },
-      });
+      const doc = withMarks(
+        new PDFDocument({
+          size: 'LETTER',
+          layout: 'landscape',
+          margins: { top: 20, bottom: 20, left: 15, right: 15 },
+        })
+      );
 
       const buffers: Buffer[] = [];
       doc.on('data', (chunk) => buffers.push(chunk));

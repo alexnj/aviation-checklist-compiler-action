@@ -29,6 +29,8 @@ export interface Sidecar {
   };
   // The cards generated from this checklist, by name.
   cards?: Record<string, CardSpec>;
+  // The memory checklists, by title: each format marks them (memory.ts).
+  memory?: string[];
 }
 
 export function sidecarPathFor(checklistPath: string): string {
@@ -44,11 +46,12 @@ export function checklistPathFor(sidecarPath: string): string {
 }
 
 // Titles may carry a checkout mark (' #') and memory-checklist asterisks
-// ('*** Title ***'), as aviation-checklists-fp's cards/make-card.js reads them.
+// ('*** Title ***'), as aviation-checklists-fp's cards/make-card.js reads them,
+// or a memory mark before them ('★ Title').
 export function normalizeTitle(title: string): string {
   return title
     .replace(/\s+#$/, '')
-    .replace(/^\*{3}\s*/, '')
+    .replace(/^(?:\*{3}|★)\s*/, '')
     .replace(/\s*\*{3}$/, '');
 }
 
@@ -101,10 +104,22 @@ export function parseSidecar(file: string, text: string): Sidecar {
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`${file}: not valid JSON: ${message}`);
   }
-  const root = checkKeys(file, '', json, ['4col', 'cards']);
+  const root = checkKeys(file, '', json, ['4col', 'cards', 'memory']);
   const sidecar: Sidecar = {};
   if (root['cards'] !== undefined) {
     sidecar.cards = parseCards(file, root['cards']);
+  }
+  const memory = root['memory'];
+  if (memory !== undefined) {
+    if (
+      !Array.isArray(memory) ||
+      !memory.every((title) => typeof title === 'string' && title.trim() !== '')
+    ) {
+      throw new Error(
+        `${file}: memory is ${JSON.stringify(memory)} (expected: a list of checklist titles)`
+      );
+    }
+    sidecar.memory = memory;
   }
   if (root['4col'] === undefined) {
     return sidecar;
@@ -150,9 +165,9 @@ export function parseSidecar(file: string, text: string): Sidecar {
   return { ...sidecar, '4col': { ...fourColLayout, blocks: layouts } };
 }
 
-// Reads a checklist's sidecar, if it has one, and checks that each block names
-// a checklist in the file, so a renamed checklist doesn't pass unnoticed, and
-// that its logo is there.
+// Reads a checklist's sidecar, if it has one, and checks that each block and
+// each memory checklist names a checklist in the file, so a renamed checklist
+// doesn't pass unnoticed, and that its logo is there.
 export function readSidecar(
   checklistPath: string,
   checklistFile: ChecklistFile
@@ -180,5 +195,16 @@ export function readSidecar(
       );
     }
   }
+  (sidecar.memory ?? []).forEach((title, i) => {
+    if (!titles.includes(title)) {
+      throw new Error(
+        `${file}: memory[${i}], "${title}", names no checklist in ${checklistPath} ` +
+          `(expected: a checklist's whole title, without a trailing " #")`
+      );
+    }
+    if (sidecar.memory!.indexOf(title) !== i) {
+      throw new Error(`${file}: memory[${i}], "${title}", is in the list twice`);
+    }
+  });
   return sidecar;
 }

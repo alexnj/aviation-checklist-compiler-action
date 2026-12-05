@@ -16,6 +16,7 @@ import {
   readSidecar,
   sidecarPathFor,
 } from './sidecar';
+import { markMemory } from './memory';
 
 FORMAT_REGISTRY.register(PdfFormat, FormatId.PDF4, '4-col printable PDF', {
   supportsImport: false,
@@ -165,6 +166,7 @@ async function convertFile(
   }));
 
   for (const { id, name, extension } of formatsToProcess) {
+    const formatFile = markMemory(checklistFile, sidecar?.memory ?? [], id);
     const outputs =
       id === FormatId.CARD
         ? cardOutputs
@@ -186,7 +188,7 @@ async function convertFile(
           ('.' + id.toString() === extension ? '' : extension);
         const outputFile = path.join(outputDir, outputFileName);
         const writtenFile = await serializeChecklistFile(
-          checklistFile,
+          formatFile,
           id,
           options
         );

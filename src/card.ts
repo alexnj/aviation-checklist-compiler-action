@@ -321,9 +321,9 @@ export function titleCase(text: string, acronyms: Set<string>): string {
 }
 
 // Titles may carry a checkout mark (' #') and memory-checklist asterisks
-// ('*** Title ***'); prompts may start with '# '.
+// ('*** Title ***') or mark ('★ Title'); prompts may start with '# '.
 const stripTitle = (title: string) =>
-  title.replace(/\s+#$/, '').replace(/^\*{3}\s*/, '').replace(/\s*\*{3}$/, '');
+  title.replace(/\s+#$/, '').replace(/^(?:\*{3}|★)\s*/, '').replace(/\s*\*{3}$/, '');
 const stripPrompt = (prompt: string) => prompt.replace(/^# /, '');
 
 interface Source {

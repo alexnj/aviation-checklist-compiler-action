@@ -43,6 +43,7 @@ builds as before.
 | `4col.blocks.<p>.style`   | `table`: the checklist is drawn as a reference table (below).                    |
 | `4col.logo`               | An image for the header, left of the title and aircraft lines: a PNG or JPEG, from the sidecar's folder. |
 | `cards`                   | The checklist's cards, for the `card` format ([Cards](#cards)).                  |
+| `memory`                  | The memory checklists, by title: each format marks them ([Memory checklists](#memory-checklists)). |
 
 A prefix matches the start of a checklist's title, after a trailing ` #` and
 `***` around the title are taken off. So `V Speeds` matches
@@ -64,9 +65,34 @@ is left out of the 4-column PDF. The other formats keep it.
 
 The build fails, naming the sidecar, when a sidecar isn't valid JSON, has a
 key or a style the compiler doesn't know, has a block that matches no
-checklist in its file, has a logo that isn't there or isn't a PNG or JPEG, or
+checklist in its file, has a logo that isn't there or isn't a PNG or JPEG, has
+a memory checklist that names no checklist or is listed twice, or
 has no checklist file next to it. So a typo or a
 renamed checklist doesn't pass unnoticed.
+
+### Memory checklists
+
+efis-editor's format has no field to mark a checklist as one to fly from
+memory, so the sidecar lists them:
+
+```json
+{ "memory": ["Engine Fire In Flight", "Engine Failure After Takeoff"] }
+```
+
+Each name is a checklist's whole title, without a trailing ` #`. Each format
+puts a mark before those titles:
+
+| Format                                       | Mark | |
+| -------------------------------------------- | ---- | --- |
+| `4col`, `card`                               | `★`  | Drawn in a bundled font, since the PDFs' Helvetica has no ★: a subset of DejaVu Sans Bold, in `fonts/` with its license. Any other ★ in the text, such as a note that explains the mark, is drawn in it too. |
+| `fmd`, `gplt`, `csv`                         | `★`  | These apps show text in the device's fonts, which have it. |
+| `ace`, `dynon*`, `afd`, `grt`                | `*`  | Avionics show only Western European characters (Garmin's `.ace` is Latin-1). Every ★ in their text becomes `*` too, so a note that explains the mark still matches. |
+
+The card's sections have titles of their own, so the card marks none: it
+boxes memory items, as its lines say (`*` before a line). It draws a ★ in its
+text, such as its subtitle, in the bundled font.
+
+A title written `*** Title ***`, the older way, builds as before.
 
 ## Cards
 

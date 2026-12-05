@@ -1,4 +1,5 @@
 import PDFDocument from 'pdfkit';
+import { withMarks } from './marks';
 import {
   ChecklistFile,
   ChecklistItem_Type,
@@ -95,11 +96,13 @@ function renderCard(card: CardBuild): Promise<Buffer> {
   };
 
   const problems: string[] = [];
-  const doc = new PDFDocument({
-    size: [W, H],
-    margins: { top: 0, bottom: 0, left: 0, right: 0 },
-    autoFirstPage: false,
-  });
+  const doc = withMarks(
+    new PDFDocument({
+      size: [W, H],
+      margins: { top: 0, bottom: 0, left: 0, right: 0 },
+      autoFirstPage: false,
+    })
+  );
   const buffers: Buffer[] = [];
   doc.on('data', (chunk) => buffers.push(chunk));
   const done = new Promise<Buffer>((resolve) =>
