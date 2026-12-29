@@ -202,10 +202,26 @@ runs:
         issue-number: ${{ github.event.pull_request.number }}
         body-path: comment-body.md
 
+    # The release is made again on each build, not updated: an update keeps the
+    # date the release was first made, and its tag on that first commit, so the
+    # release page showed both beside the new files.
+    - name: Remove the last release
+      if: github.ref == 'refs/heads/main' && inputs.create_release == 'true'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        if gh release view latest --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+          gh release delete latest --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
+        fi
+        # A tag left with no release would hold the new release on its old commit.
+        gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/latest" > /dev/null 2>&1 || true
+      shell: bash
+
     - uses: 'softprops/action-gh-release@v3'
       if: github.ref == 'refs/heads/main' && inputs.create_release == 'true'
       with:
         tag_name: 'latest'
+        target_commitish: ${{ github.sha }}
         name: 'Automatic Release Build'
         make_latest: true
         body_path: 'output.md'
