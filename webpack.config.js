@@ -10,16 +10,12 @@ module.exports = {
         use: 'ts-loader',
         exclude: /node_modules/,
       },
-      { test: /\.afm$/, loader: 'raw-loader'},
       // The memory mark's font (src/marks.ts), in the bundle as a data URL.
       { test: /\.ttf$/, type: 'asset/inline' }
     ],
   },
   resolve: {
-    extensions: ['.ts', '.js'],
-    alias: {
-			fs: 'pdfkit/js/virtual-fs.js'
-		}
+    extensions: ['.ts', '.js']
   },
   output: {
     filename: 'compiler.js',
