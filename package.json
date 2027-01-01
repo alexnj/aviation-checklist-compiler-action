@@ -11,15 +11,14 @@
   "devDependencies": {
     "@types/webpack-env": "^1.18.8",
     "@types/yargs": "^17.0.35",
-    "raw-loader": "^4.0.2",
     "ts-loader": "^9.6.2",
     "typescript": "~6.0.3",
-    "webpack": "^5.113.0",
+    "webpack": "^5.114.4",
     "webpack-cli": "^7.3.1"
   },
   "dependencies": {
     "@types/pdfkit": "^0.17.3",
     "pdfkit": "^0.21.0",
-    "yargs": "^18.2.0"
+    "yargs": "^18.2.1"
   }
 }

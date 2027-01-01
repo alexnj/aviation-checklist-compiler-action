@@ -27,8 +27,6 @@ FORMAT_REGISTRY.register(CardFormat, FormatId.CARD, 'Half-letter card PDF', {
   extension: '.pdf',
 });
 
-import './register-files'
-
 const RELEASE_URL_PREFIX = '../../releases/download/latest/';
 
 // Polyfill for window.crypto and window.crypto.subtle for Node.js

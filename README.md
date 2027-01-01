@@ -11,7 +11,7 @@ repository.
 | `checklists_directory`         | The directory containing the checklist JSON files                  | `string`  | `checklists`           |
 | `compiler_output_directory`    | The directory where the compiled checklists will be saved          | `string`  | `artifacts`            |
 | `release_directory`            | The directory where the final release artifacts will be saved      | `string`  | `output-release`       |
-| `create_release`               | Whether to create a GitHub release                                 | `boolean` | `true`                 |
+| `create_release`               | Whether to make the `latest` GitHub release, made again on each build of `main` | `boolean` | `true`                 |
 | `efis_editor_repository`       | The repository containing the efis-editor                          | `string`  | `rdamazio/efis-editor` |
 | `efis_editor_ref`              | The branch, tag or SHA to checkout from the efis-editor repository. Leave unset to use the verified pin, or set to `main` to track upstream (see [Upstream compatibility](#upstream-compatibility)) | `string`  | SHA in `efis-editor.ref` |
 | `efis_editor_patch`            | Path, relative to your repository root, to an extra patch applied to efis-editor after the built-in one | `string`  |                        |
